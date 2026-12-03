@@ -15,9 +15,9 @@ Sendspin is a project of the [Open Home Foundation](https://www.openhomefoundati
 `main` and release candidates are the Draft specification, and a final release such as `1.0.0` is the Approved specification that carries the full patent commitment. A final release is announced at least 45 days ahead, and only clarifications land between the last release candidate and the final release.
 
 <div class="callout callout--note">
-<p class="callout__title">What RC1 means for you</p>
+<p class="callout__title">What RC2 means for you</p>
 
-Release Candidate 1 is a frozen protocol. What you build against it today will work with 1.0, because only clarifications are still allowed. Watch the repository for the final tag; it gives you and the partner program a fixed version to name in documentation and test reports.
+Release Candidate 2 is a frozen protocol: only clarifications and corrections are still allowed, and a behavioural change would start a new release candidate. Watch the repository for the final tag; it gives you and the partner program a fixed version to name in documentation and test reports.
 
 </div>
 
