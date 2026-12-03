@@ -43,7 +43,7 @@ async function main() {
 
   // The website supplies its own title. Remove only the upstream generated-file
   // notice and title; preserve every character of the specification body.
-  const prefix = source.match(/^(?:<!--[\s\S]*?-->\n\n)?# The Sendspin Protocol\n\n/);
+  const prefix = source.match(/^(?:<!--[\s\S]*?-->\n\n)?# The Sendspin Protocol\n\n/i);
   if (!prefix) {
     throw new Error("Unexpected upstream README format; the website spec was not changed.");
   }
