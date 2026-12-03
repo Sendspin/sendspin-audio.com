@@ -42,7 +42,7 @@ The website publishes a stable specification, while
 Choose a release tag or commit explicitly when syncing the website. For example:
 
 ```bash
-./script/sync-spec 1.0.0-rc1
+./script/sync-spec 1.0.0-rc2
 ```
 
 The script preserves the page's front matter and copies the specification body
@@ -56,7 +56,7 @@ to update the website copy.
 To verify that the page matches that same release without changing any files:
 
 ```bash
-./script/sync-spec 1.0.0-rc1 --check
+./script/sync-spec 1.0.0-rc2 --check
 ```
 
 Both commands require network access. Check mode exits nonzero on a mismatch or
