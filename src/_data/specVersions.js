@@ -12,6 +12,7 @@ module.exports = () =>
       const released = text.match(/^released: "(\d{4}-\d{2}-\d{2})"$/m);
       if (!released) throw new Error(`src/spec/${file}: missing released date`);
       const version = file.slice(0, -3);
-      return { version, released: released[1], url: `/spec/${version}/` };
+      const markdown = text.slice(text.indexOf("\n---\n", 4) + 5).trimStart();
+      return { version, released: released[1], url: `/spec/${version}/`, markdown };
     })
     .sort((a, b) => b.released.localeCompare(a.released));

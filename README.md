@@ -38,7 +38,7 @@ The built site will be in the `dist/` directory.
 ### Updating the specification
 
 The website publishes each released version of the specification at
-`/spec/<version>/`, while [Sendspin/spec](https://github.com/Sendspin/spec)
+`/spec/<version>/`, and its Markdown at `/spec/<version>/spec.md`, while [Sendspin/spec](https://github.com/Sendspin/spec)
 also contains development work. `/spec/` redirects to the latest version, the
 one with the newest release date. Add or refresh a version by its release tag:
 
@@ -88,6 +88,7 @@ Redirects live in `src/_redirects.liquid`, which builds `_redirects` at the site
 │   │   │   └── all.html       # One-page / print view
 │   │   └── sdks.md            # SDKs and libraries
 │   ├── spec/                  # One file per spec release, served at /spec/<version>/
+│   ├── spec-markdown.liquid   # Each spec release as Markdown at /spec/<version>/spec.md
 │   ├── _redirects.liquid      # Netlify redirects
 │   ├── index.html             # Homepage
 │   └── 404.html
