@@ -1,7 +1,7 @@
 ---
 title: Pairing on the device
 nav_title: Pairing
-description: How a client offers pairing; choosing the method for your hardware, speaking or showing the code, unpaired access defaults, pairing records, rounds and cooldowns, the pairing window, and the security controls to document for testing.
+description: How a client offers pairing; choosing the method for your hardware, speaking or showing the code, unpaired access defaults, pairing records, the pairing window and its limits, and the security controls to document for testing.
 order: 21
 ---
 
@@ -18,9 +18,9 @@ You offer exactly one code-based method, chosen by where the device can show or 
 | A display | Dynamic pairing code, as digits and as a QR code |
 | A speaker but no display | Dynamic pairing code, spoken |
 | An app of its own | Dynamic pairing code, shown in the app; the app is the device's display |
-| None of these | Static pairing code printed on the device, behind a pairing window opened by a button, a pinhole or a power-cycle pattern |
+| None of these | Static pairing code printed on the device, behind a pairing window opened by a button, powering it on or a power-cycle pattern |
 
-Never list both code methods. The server would have to ask the operator which one to use, and the operator has no way to know. A vendor app counts as a display: the device generates the code as usual and the app shows it, which also covers devices that gained Sendspin in a firmware update and have no code on their label.
+Never list both code methods. The server would have to ask the operator which one to use, and the operator has no way to know. A vendor app counts as a display: the device generates the code as usual and the app shows it, which also covers devices that gained Sendspin in a firmware update and have no code on their label. Either method needs a gesture on the device that opens a [pairing window](#the-pairing-window), so plan a button, a touch control or a setting in your own app that no server can drive.
 
 Spec: [Methods](/spec/#methods), [pair-method descriptor](/spec/#client--server-clienthello-pair-method-descriptor).
 
@@ -52,38 +52,50 @@ Spec: [Pairing Records](/spec/#pairing-records), [Sentinel Fallback](/spec/#sent
 
 ## Pairing runs alongside playback
 
-A pairing `server/activate` does not touch your roles, streams or group. Suspend only the out-channel: mute the speaker while you speak the code, or take over the display while you show it. The stream keeps running and its timeline is untouched, so discard the audio scheduled during the attempt and resume in sync when it ends. Bound every attempt with a timeout of about two minutes from its first message and abort with `attempt_timeout` when it expires.
+A pairing `server/activate` does not touch your roles, streams or group. If you offer the dynamic code, hold all server-driven output while a [pairing window](#the-pairing-window) is open or an attempt it gates runs, not only the output that emits the code: mute the speaker, take the artwork, the metadata and the visualizer off the display, stop following the server's light colours, and emit nothing but pairing state. Any server you admit can show an image or play audio, so an attacker who poses as your device to the operator's server could otherwise make your device show the attacker's code as artwork or play it as audio, and the operator would pair with the attacker. You stay `available`, the streams keep running and their timeline is untouched, so discard the audio scheduled during the hold and resume in sync when it ends. Bound every attempt with a timeout of about two minutes from its first message and abort with `attempt_timeout` when it expires.
 
-Spec: [Entering and leaving pairing](/spec/#entering-and-leaving-pairing).
+Spec: [Entering and leaving pairing](/spec/#entering-and-leaving-pairing), [Dynamic Pairing Code Flow](/spec/#dynamic-pairing-code-flow), [Pairing Window](/spec/#pairing-window).
 
-## Rounds, cooldown and the operator action
+## The pairing window
 
-In the dynamic flow an attempt runs rounds against the same code until the server's key confirmation verifies. After 20 consecutive failed rounds you must stop retrying and hold attempts back until a deliberate operator action on the device, which also resets the count. Add a cooldown before reaching that limit.
+Every code-based attempt, dynamic or static, waits for a pairing window, which the operator opens with a deliberate gesture on the device. Until a window is open, answer the pairing `server/activate` with `client/pair-pending`, and send `client/pair-init` once the operator makes the gesture. If a window is open, not exhausted and not taken by another connection, start straight away. Say what the operator has to do in the `client/pair-pending` message, such as "Press the pairing button on the back", in a language from the server's hint.
+
+A window usually lasts about five minutes from the gesture and admits attempts only on the connection that carried its first. It closes on a completed pairing, on a cancel gesture on the device, when its lifetime runs out, or when the operator makes the opening gesture again. An attempt already running when the lifetime runs out continues to its own end. If the connection drops before the window is exhausted, the window is free again for another connection's first attempt. Failed attempts never close it: five failed static attempts, or the round limit in the dynamic flow, exhaust it. An exhausted window stays open and admits no further attempts, and a new opening gesture replaces it.
+
+Pick a gesture that is deliberate for that product: a button, a long press, a pinhole for a device with no other control, a button combination, a touch control, a setting in your own app that no server can drive, a power-cycle pattern, or powering the device on, which opens a window for a set time after it starts, such as 15 minutes rather than the usual five. Powering on or a power-cycle pattern suits a hardwired, stationary device nobody unplugs by accident. Both are a poor choice on a device on a switched outlet or a portable, battery-powered one, because those get power-cycled all the time and a smart plug can do it remotely. A device that offers the dynamic code holds its output while that window is open, so it stays quiet for that time after every boot.
+
+Show that the device is in pairing mode for as long as the window is open, with whatever the hardware has: keep a pairing screen up on a display, say "Currently pairing" on a speaker, or flash the LEDs in a colour you use for nothing else. A device that offers only the static code can skip the indicator for a window opened by powering on.
 
 <div class="callout callout--warn">
-<p class="callout__title">Add a cooldown from the start</p>
+<p class="callout__title">Choose a gesture nobody can make remotely</p>
 
-A device may initially allow playback from any approved server, then gain a privacy-sensitive role, such as a microphone, in a firmware update. An attacker who brute-forced a code before the update would already hold a pairing record indistinguishable from a legitimate one. Do not rely only on the 20-round limit if an attacker can trigger the action that resets it. Add a cooldown that grows after repeated failures, even when pairing is optional for the features you ship today.
+Each window allows a fixed number of wrong guesses, and each new gesture allows as many again, so the limits are only as strong as the gesture. A device may initially allow playback from any approved server, then gain a privacy-sensitive role, such as a microphone, in a firmware update. An attacker who could open window after window, for example by switching the smart plug the speaker sits on, and brute-forced a code before the update would already hold a pairing record indistinguishable from a legitimate one. Choose a gesture that needs someone at the device, or a setting in your own app that no server can drive, even when pairing is optional for the features you ship today.
 
 </div>
 
-The operator action must be deliberate for that product. A power cycle counts on a hardwired, stationary device nobody unplugs by accident. It does not count on a device on a switched outlet or a portable, battery-powered one, because those get power-cycled all the time and a smart plug can do it remotely. Use a power-cycle pattern, a long press or the device UI instead. While an attempt is held back, say so in `client/pair-pending` with a short human message, in a language from the server's hint, so the server can tell the operator what to do.
+Spec: [Pairing Window](/spec/#pairing-window), [`client/pair-pending`](/spec/#client--server-clientpair-pending).
 
-Spec: [Rounds](/spec/#rounds), [`client/pair-pending`](/spec/#client--server-clientpair-pending).
+## Rounds and the round limit
 
-## Static code and the pairing window
+In the dynamic flow an attempt runs rounds against the same code until the server's key confirmation verifies. After 20 failed rounds within a window, end the attempt with `pair/abort` reason `pairing_code_mismatch` instead of asking for another round. The window is then exhausted: answer the next pairing `server/activate` with `client/pair-pending` until the operator opens a new window. You may stop earlier. The count belongs to the window, so a new window starts from zero and nothing carries over from one window to the next.
 
-A static code is a random eight-digit value per device, never a shared default, printed on a label. Every attempt waits for a pairing window, opened by a deliberate gesture: a button, a pinhole, a button combination or a power-cycle pattern. The window lasts about five minutes and closes early after five failed attempts or a completed pairing. Signal `client/pair-pending` while you wait for the gesture and `client/pair-init` once the window is open.
+Spec: [Rounds](/spec/#rounds).
 
-Do not light a permanent "locked" LED when the window closes on failures. Make the lockout quiet and recoverable: the next gesture opens a new window.
+## Static code
+
+A static code is a random eight-digit value per device, never a shared default, printed on a label. Each window admits five failed attempts and is exhausted after the fifth.
+
+Do not light a permanent "locked" LED when a window is exhausted. Keep showing pairing mode, and let the next gesture open a fresh window.
 
 Spec: [Static Pairing Code Flow](/spec/#static-pairing-code-flow), [Pairing Window](/spec/#pairing-window).
 
 ## When an attempt ends
 
-A server may abort at any point with `pair/abort` reason `user_cancelled` before it leaves pairing. Show the user why the attempt ended, whether they cancelled it on the server, the code was wrong or it timed out, and return the out-channel to normal use. A cancelled attempt does not count against the pairing window and counts toward the round limit only when the code was already being emitted.
+A server may abort at any point with `pair/abort` reason `user_cancelled` before it leaves pairing. Show the user why the attempt ended, whether they cancelled it on the server, the code was wrong or it timed out. A cancelled or timed-out attempt neither closes nor exhausts the window. The rounds of a cancelled attempt count toward the round limit only when the code was already being emitted.
 
-Spec: [`pair/abort`](/spec/#client--server-pairabort).
+The window outlives the attempt, so after a cancel or a failure a device that offers the dynamic code keeps holding its output until the window expires or the operator cancels it on the device. To an operator who pressed cancel in an app, the speaker simply stays quiet until the window ends. Make it clear the silence is on purpose: keep the pairing indication up and say how to leave, such as "Pairing mode. Hold the button to cancel." on a display, or the same sentence spoken once on a speaker. A shorter window lifetime shortens the silence but leaves the operator less time to start an attempt. When the window has closed and no attempt it gated is still running, return the output to normal use and resume playback in sync.
+
+Spec: [`pair/abort`](/spec/#client--server-pairabort), [Entering and leaving pairing](/spec/#entering-and-leaving-pairing), [Pairing Window](/spec/#pairing-window).
 
 ## Security and regulatory notes
 
@@ -94,6 +106,6 @@ Spec: [Unpaired Access](/spec/#unpaired-access), [Encryption](/spec/#encryption)
 <div class="callout callout--example">
 <p class="callout__title">sendspin-cpp does it like this</p>
 
-You declare `pairing_code_out_channels` and `pairing_code_formats`, and implement `on_display_pairing_code` and `on_clear_pairing_code` to drive your display or speaker. For the static flow you set `static_pairing_code` and `pairing_window_supported`, receive `on_open_pairing_window` when the server asks, and call `confirm_pairing_window` when the user makes the gesture. A factory-provisioned PSK goes in `pairing_psk`, and the library produces the `SP:` pairing token for the platform that pairs on the user's behalf. The round counter and cooldown state go through your persistence provider.
+You declare `pairing_code_out_channels` and `pairing_code_formats`, and implement `on_pairing_code` and `on_clear_pairing_code` to drive your display or speaker. For the static flow you set `static_pairing_code`. For either code you receive `on_open_pairing_window` when an attempt waits for the gesture and `on_close_pairing_window` when that attempt ends, and call `confirm_pairing_window` when the user makes the gesture or `cancel_pairing_window` when they cancel on the device. A factory-provisioned PSK goes in `pairing_psk`, and the library produces the `SP:` pairing token for the platform that pairs on the user's behalf. If you offer the dynamic code, `on_hold_output` and `on_release_output` bracket the hold: the library writes silence in place of the audio and drops visualizer frames. You discard any audio your output buffers, and stop showing artwork, metadata and colours.
 
 </div>
