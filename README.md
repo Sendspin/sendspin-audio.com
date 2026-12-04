@@ -95,7 +95,7 @@ Redirects live in `src/_redirects.liquid`, which builds `_redirects` at the site
 │   ├── homepage.css           # Homepage section styles
 │   ├── guide.css              # Implementation guide layout, callouts, print
 │   ├── videos/                # Pairing walkthroughs recorded by ma-pairing-e2e
-│   ├── js/                    # Live demo card, mermaid
+│   ├── js/                    # Live demo card, mermaid, spec links
 │   └── images/                # Images and partner logos
 ├── script/                    # Build scripts
 │   ├── build                  # Production build

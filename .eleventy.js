@@ -108,6 +108,21 @@ module.exports = function (eleventyConfig) {
     }),
   });
 
+  // Spec headings carry the upstream anchors <a id="slug"></a><a id="section-6.1"></a>.
+  // Move the section id onto the heading itself, which the "#" link then uses.
+  md.core.ruler.before("anchor", "spec_section_ids", (state) => {
+    state.tokens.forEach((token, i) => {
+      if (token.type !== "heading_open") return;
+      const children = state.tokens[i + 1].children;
+      const at = children.findIndex(
+        (child, j) => /^<a id="section-[^"]+">$/.test(child.content) && children[j + 1]?.content === "</a>"
+      );
+      if (at < 0) return;
+      token.attrSet("id", children[at].content.match(/id="([^"]+)"/)[1]);
+      children.splice(at, 2);
+    });
+  });
+
   // Convert ```mermaid blocks to <pre class="mermaid">
   const defaultFence = md.renderer.rules.fence;
   md.renderer.rules.fence = (tokens, idx, options, env, self) => {

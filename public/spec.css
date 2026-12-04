@@ -1,0 +1,18 @@
+.page-content :is(h1, h2, h3, h4, h5, h6)[id] > .heading-anchor.is-copied {
+  opacity: 1;
+}
+.heading-anchor.is-copied::after {
+  content: "Link copied";
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg-inverse);
+  color: var(--fg-on-dark-strong);
+  font-family: var(--font-body);
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
