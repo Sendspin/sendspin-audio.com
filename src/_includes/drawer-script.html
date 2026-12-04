@@ -1,0 +1,11 @@
+<script>
+  // A closed <details> cannot be opened from CSS, so keep the drawer open on
+  // wide screens and collapsed on narrow ones, also across resizes.
+  (function () {
+    var drawer = document.querySelector(".guide__drawer");
+    var narrow = window.matchMedia("(max-width: 900px)");
+    function sync() { drawer.open = !narrow.matches; }
+    sync();
+    narrow.addEventListener("change", sync);
+  })();
+</script>
