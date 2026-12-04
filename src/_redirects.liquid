@@ -1,0 +1,18 @@
+---
+permalink: /_redirects
+eleventyExcludeFromCollections: true
+---
+{%- assign latest = specVersions | first -%}
+# Netlify redirects. Netlify serves an existing file in preference to a rule,
+# and takes the first rule that matches, so keep these ordered most-specific first.
+
+# /build/ restructure
+/manufacturers/  /build/manufacturers/  301
+/code/           /build/sdks/           301
+
+# The spec lives at /spec/<version>/. /spec/ points at the latest version, so it
+# is temporary. /build/spec/ showed 1.0.0-rc1 until 1.0.0-rc2 was released, so
+# links to it keep their meaning there. It must not point at /spec/ because
+# browsers cached an earlier permanent redirect from /spec/ to /build/spec/.
+/spec/           {{ latest.url }}       302
+/build/spec/     /spec/1.0.0-rc1/       301

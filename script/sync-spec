@@ -3,44 +3,96 @@
 const { readFile, writeFile } = require("node:fs/promises");
 const path = require("node:path");
 
-const OUTPUT = path.join(__dirname, "..", "src", "build", "spec.md");
-const USAGE = "Usage: ./script/sync-spec <tag-or-commit> [--check]";
+const SPEC_DIR = path.join(__dirname, "..", "src", "spec");
+const REPO = "Sendspin/spec";
+const USAGE = "Usage: ./script/sync-spec <release-tag> [--check]";
+
+async function fetchOk(url, what, accept) {
+  const response = await fetch(url, {
+    headers: accept ? { Accept: accept } : {},
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!response.ok) {
+    throw new Error(`Could not fetch ${what}: ${response.status} ${response.statusText}`);
+  }
+  return response;
+}
+
+function fetchSource(sha, file) {
+  return fetchOk(`https://raw.githubusercontent.com/${REPO}/${sha}/${file}`, file).then((r) => r.text());
+}
+
+// Same slug rule as the upstream tools/build-readme.py, which writes these slugs as heading anchors.
+function slug(heading) {
+  return heading.trim().toLowerCase().replace(/[^a-z0-9 _-]/g, "").trim().replace(/ /g, "-");
+}
+
+function h2Headings(markdown) {
+  const headings = [];
+  let fence = null;
+  for (const line of markdown.replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
+    const f = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (f && (!fence || f[1][0] === fence[0])) {
+      fence = fence ? null : f[1];
+    } else if (!fence && line.startsWith("## ")) {
+      headings.push(slug(line.slice(3)));
+    }
+  }
+  return headings;
+}
+
+// Sidebar groups follow the upstream source files: headings in template.md form
+// "Foundations", and each included file is grouped by its top-level name.
+async function sidebarParts(sha) {
+  const template = await fetchSource(sha, "template.md");
+  const parts = [];
+  function add(name, headings) {
+    if (!headings.length || parts.at(-1)?.name === name) return;
+    parts.push({ name, start: headings[0] });
+  }
+  for (const chunk of template.split(/(<!--\s*include:\s*\S+\s*-->)/)) {
+    const include = chunk.match(/^<!--\s*include:\s*(\S+)\s*-->$/);
+    if (include) {
+      const file = include[1];
+      const name = file.split("/")[0].replace(/\.md$/, "");
+      add(name[0].toUpperCase() + name.slice(1), h2Headings(await fetchSource(sha, file)));
+    } else {
+      add("Foundations", h2Headings(chunk));
+    }
+  }
+  if (!parts.some((part) => part.name !== "Foundations")) {
+    throw new Error("Unexpected upstream template.md layout; the website spec was not changed.");
+  }
+  return parts;
+}
 
 async function main() {
   const args = process.argv.slice(2);
   if (args.length === 1 && args[0] === "--help") {
-    console.log(`${USAGE}\n\nSync the website spec with a chosen Sendspin/spec release.\n--check reports drift without changing the page and exits nonzero on a mismatch.`);
+    console.log(`${USAGE}\n\nAdd or refresh one version of the website spec from a Sendspin/spec release.\n--check reports drift without changing the page and exits nonzero on a mismatch.`);
     return;
   }
   const refs = args.filter((arg) => arg !== "--check");
-  if (refs.length !== 1 || args.length > 2 || !/^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/.test(refs[0])) {
+  if (refs.length !== 1 || args.length > 2 || !/^[0-9][a-zA-Z0-9.-]*$/.test(refs[0])) {
     throw new Error(USAGE);
   }
-  const ref = refs[0];
+  const tag = refs[0];
+  const api = `https://api.github.com/repos/${REPO}`;
+  const accept = "application/vnd.github+json";
 
-  // Resolve tags and abbreviated commits first, then fetch that exact revision
-  // so the recorded commit always identifies the content we copied.
-  const commitResponse = await fetch(`https://api.github.com/repos/Sendspin/spec/commits/${encodeURIComponent(ref)}`, {
-    headers: { Accept: "application/vnd.github+json" },
-    signal: AbortSignal.timeout(30_000),
-  });
-  if (!commitResponse.ok) {
-    throw new Error(`Could not resolve the spec revision: ${commitResponse.status} ${commitResponse.statusText}`);
-  }
-  const { sha } = await commitResponse.json();
+  // Resolve the tag first, then fetch that exact revision so the recorded
+  // commit always identifies the content we copied.
+  const { sha } = await (await fetchOk(`${api}/commits/${encodeURIComponent(tag)}`, "the spec revision", accept)).json();
   if (typeof sha !== "string" || !/^[a-f0-9]{40}$/.test(sha)) {
     throw new Error("Unexpected upstream commit ID; the website spec was not changed.");
   }
-  const sourceUrl = `https://raw.githubusercontent.com/Sendspin/spec/${sha}/README.md`;
-
-  const response = await fetch(sourceUrl, {
-    signal: AbortSignal.timeout(30_000),
-  });
-  if (!response.ok) {
-    throw new Error(`Could not fetch the spec: ${response.status} ${response.statusText}`);
+  const release = await (await fetchOk(`${api}/releases/tags/${encodeURIComponent(tag)}`, `the GitHub release for ${tag}`, accept)).json();
+  const released = String(release.published_at ?? "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(released)) {
+    throw new Error(`The GitHub release for ${tag} has no publish date; the website spec was not changed.`);
   }
-  const source = await response.text();
 
+  const source = await fetchSource(sha, "README.md");
   // The website supplies its own title. Remove only the upstream generated-file
   // notice and title; preserve every character of the specification body.
   const prefix = source.match(/^(?:<!--[\s\S]*?-->\n\n)?# The Sendspin Protocol\n\n/i);
@@ -52,23 +104,35 @@ async function main() {
     throw new Error("The upstream specification is empty; the website spec was not changed.");
   }
 
-  const current = await readFile(OUTPUT, "utf8");
-  const frontmatter = current.match(/^---\n[\s\S]*?\n---\n\n/);
-  if (!frontmatter) {
-    throw new Error("Unexpected website front matter; the website spec was not changed.");
-  }
-  const sourceComment = `<!-- Synced from https://github.com/Sendspin/spec/commit/${sha} -->\n\n`;
-  const expected = frontmatter[0] + sourceComment + body;
+  const parts = await sidebarParts(sha);
+  const frontmatter = [
+    "---",
+    `version: "${tag}"`,
+    `released: "${released}"`,
+    `commit: "${sha}"`,
+    "parts:",
+    ...parts.flatMap((part) => [`  - name: "${part.name}"`, `    start: "${part.start}"`]),
+    "---",
+    "",
+    "",
+  ].join("\n");
+  const expected = frontmatter + body;
+
+  const output = path.join(SPEC_DIR, `${tag}.md`);
+  const current = await readFile(output, "utf8").catch((error) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
   if (current === expected) {
-    console.log(`Website spec matches Sendspin/spec at ${ref} exactly.`);
+    console.log(`Website spec ${tag} matches Sendspin/spec exactly.`);
     return;
   }
   if (args.includes("--check")) {
-    throw new Error(`Website spec differs from Sendspin/spec at ${ref}. Run ./script/sync-spec ${ref} to update it.`);
+    throw new Error(`Website spec ${tag} differs from Sendspin/spec. Run ./script/sync-spec ${tag} to update it.`);
   }
 
-  await writeFile(OUTPUT, expected);
-  console.log(`Updated src/build/spec.md from Sendspin/spec at ${ref}.`);
+  await writeFile(output, expected);
+  console.log(`${current === null ? "Added" : "Updated"} src/spec/${tag}.md from Sendspin/spec at ${tag}.`);
 }
 
 main().catch((error) => {

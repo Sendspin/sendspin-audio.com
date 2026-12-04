@@ -50,7 +50,7 @@ Run the suite in your own CI; a single `conformance run` against sendspin-cpp-cl
 
 ## Measure synchronization
 
-The specification sets an [accuracy floor](/build/spec/#sync-accuracy) of ±1 ms in steady state and a target of ±0.5 ms. Both are measured at the audio output, against what your own time filter predicts the local time should be, with the configured output delay subtracted. The floor is what the suite and the certification program hold you to; the target is what keeps two speakers in one room from sounding smeared.
+The specification sets an [accuracy floor](/spec/#sync-accuracy) of ±1 ms in steady state and a target of ±0.5 ms. Both are measured at the audio output, against what your own time filter predicts the local time should be, with the configured output delay subtracted. The floor is what the suite and the certification program hold you to; the target is what keeps two speakers in one room from sounding smeared.
 
 [sync-test](https://github.com/Sendspin/sync-test) measures the actual offset between two clients: it plays a test signal through both, records them on the two channels of a USB sound card and reports the difference over time. Put sendspin-cpp-cli on one channel and your implementation on the other, then run:
 
@@ -63,10 +63,10 @@ The specification sets an [accuracy floor](/build/spec/#sync-accuracy) of ±1 ms
 
 Run each drill with your device and a server. Check what the user sees as well as what the protocol does.
 
-- **Factory reset while paired.** The server's next connection lands in the [Sentinel fallback](/build/spec/#sentinel-fallback). The server must not play, should tell its operator and offer re-pairing; the client comes back as a fresh, unpaired device with its manufactured identity and pairing PSK intact.
-- **Evict records by pairing with six servers.** A client stores at least [five pairing records](/build/spec/#pairing-records) and never fails a pairing for lack of space. Confirm the sixth pairing succeeds and the evicted server gets a clean credential-mismatch signal rather than a hang.
+- **Factory reset while paired.** The server's next connection lands in the [Sentinel fallback](/spec/#sentinel-fallback). The server must not play, should tell its operator and offer re-pairing; the client comes back as a fresh, unpaired device with its manufactured identity and pairing PSK intact.
+- **Evict records by pairing with six servers.** A client stores at least [five pairing records](/spec/#pairing-records) and never fails a pairing for lack of space. Confirm the sixth pairing succeeds and the evicted server gets a clean credential-mismatch signal rather than a hang.
 - **Pull the network during pairing.** Power-cycle the access point between `client/pair-init` and the finalize step. Both sides should time out, abort cleanly and allow a new attempt, with no half-written record on either side.
-- **Enter the wrong code five times.** A static pairing window closes on its [fifth failed attempt](/build/spec/#pairing-window); a dynamic code attempt stops at the round limit. Check that the device recovers through the operator action you documented, and that the server says why it stopped.
+- **Enter the wrong code five times.** A static pairing window closes on its [fifth failed attempt](/spec/#pairing-window); a dynamic code attempt stops at the round limit. Check that the device recovers through the operator action you documented, and that the server says why it stopped.
 - **Restore the server from a backup.** The server identity key must survive, or every paired device treats the restored server as a stranger. Back up, wipe, restore, and confirm paired devices reconnect without re-pairing.
 - **Two servers fighting.** Start playback from one server, then from the other. The losing server receives `another_server`, keeps showing the device as available and does not reconnect in a loop. Then start a pairing attempt from one and playback from the other: the pairing attempt is never interrupted.
 
