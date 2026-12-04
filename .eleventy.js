@@ -1,5 +1,6 @@
 const markdownIt = require("markdown-it");
 const markdownItAnchor = require("markdown-it-anchor");
+const specVersions = require("./src/_data/specVersions.js");
 
 // GitHub-compatible slugify function
 function githubSlugify(str) {
@@ -39,6 +40,19 @@ module.exports = function (eleventyConfig) {
   // Map every file in public/ to the dist root (e.g. public/style.css -> dist/style.css).
   // Eleventy's --watch picks up edits automatically; no `cp -r public dist` needed in scripts.
   eleventyConfig.addPassthroughCopy({ public: "/" });
+
+  // The dev server ignores Netlify's _redirects, so mirror the spec redirects.
+  eleventyConfig.setServerOptions({
+    middleware: [
+      (req, res, next) => {
+        const path = req.url.split("?")[0].replace(/\/$/, "");
+        if (path === "/spec") res.writeHead(302, { Location: specVersions()[0].url });
+        else if (path === "/build/spec") res.writeHead(301, { Location: "/spec/1.0.0-rc1/" });
+        else return next();
+        res.end();
+      },
+    ],
+  });
 
   // Implementation guide: chapters are the pages tagged `guide`, ordered by
   // `order` and grouped into sidebar sections by `section` (first appearance wins).
