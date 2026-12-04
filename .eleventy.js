@@ -82,6 +82,32 @@ module.exports = function (eleventyConfig) {
     return headings;
   });
 
+  // H2 sections of a spec version with their h3 and h4 subsections, grouped into the
+  // parts its front matter lists. A part starts at the h2 whose upstream slug matches,
+  // with or without a section number.
+  eleventyConfig.addFilter("specToc", (html, parts) => {
+    const groups = [];
+    for (const [, level, id, inner] of html.matchAll(/<h([234])[^>]*\sid="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g)) {
+      const text = inner.replace(/<(?!\/?code>)[^>]+>/g, "").replace(/^#\s*/, "").trim();
+      if (level !== "2") {
+        if (!groups.length) throw new Error(`Spec heading #${id} comes before the first part`);
+        groups.at(-1).headings.at(-1).subs.push({ id, text, level });
+        continue;
+      }
+      const slug = inner.match(/<a id="(?!section-)([^"]+)">/)?.[1] ?? id;
+      const part = parts.find((p) => p.start === slug);
+      if (part) groups.push({ name: part.name, headings: [] });
+      if (!groups.length) throw new Error(`Spec heading #${id} comes before the first part`);
+      groups.at(-1).headings.push({ id, text, subs: [] });
+    }
+    for (const part of parts) {
+      if (!groups.some((g) => g.name === part.name)) {
+        throw new Error(`Spec part ${part.name} starts at #${part.start}, which is not an h2`);
+      }
+    }
+    return groups;
+  });
+
   // Prepare a chapter for the one-page view: demote headings one level so the
   // chapter title can be the h2, namespace ids so chapters cannot collide, and
   // turn links between chapters into in-page anchors.

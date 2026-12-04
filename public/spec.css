@@ -16,3 +16,95 @@
   letter-spacing: 0;
   white-space: nowrap;
 }
+
+.page-content .spec__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-5);
+  color: var(--fg-3);
+  font-size: var(--fs-small);
+}
+.spec__old { margin-bottom: var(--sp-6); }
+
+.spec .guide__nav.is-tracking li:not(.is-open) > .guide__nav-sub { display: none; }
+.spec .guide__nav-sub .spec__nav-h4 { padding-left: var(--sp-3); }
+.spec .guide__nav-sub a.is-active {
+  margin-left: -6px;
+  padding-inline: 6px;
+  border-radius: var(--r-xs);
+  background: var(--ss-coral-wash);
+  color: var(--accent-deep);
+  font-weight: var(--fw-semibold);
+}
+.spec .guide__nav code {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+
+.page-content.spec { padding-top: var(--sp-6); }
+.spec__picker {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: var(--sp-4);
+  background: var(--bg);
+}
+.spec__picker > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--bg-elev);
+  color: var(--fg-1);
+  font-weight: var(--fw-medium);
+  list-style: none;
+  cursor: pointer;
+}
+.spec__picker > summary::-webkit-details-marker { display: none; }
+.spec__picker > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid var(--fg-2);
+  border-bottom: 2px solid var(--fg-2);
+  transform: translateY(-2px) rotate(45deg);
+}
+.spec__picker[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
+.spec__picker-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% - var(--sp-4) + 4px);
+  left: 0;
+  min-width: 100%;
+  max-height: 50vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--sp-1);
+  list-style: none;
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-2);
+}
+.page-content .spec__picker-list li { margin: 0; padding: 0; }
+.spec__picker-list :is(a, strong) {
+  display: block;
+  padding: 6px 10px;
+  border-radius: var(--r-xs);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.spec__picker-list strong { color: var(--fg-1); font-weight: var(--fw-semibold); }
+.spec__picker-list a:hover { background: var(--ss-cream); }
+@media (max-width: 900px) {
+  .spec__picker { position: relative; background: none; }
+}
+.spec .guide__drawer {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}

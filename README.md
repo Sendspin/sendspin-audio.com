@@ -78,7 +78,8 @@ Redirects live in `src/_redirects.liquid`, which builds `_redirects` at the site
 │   ├── _data/                 # Footer links, allowed referrers
 │   ├── _includes/             # Layout, brand markup, SVG icons
 │   │   ├── base.html          # Main layout template
-│   │   └── guide.html         # Implementation guide layout (sidebar, pager)
+│   │   ├── guide.html         # Implementation guide layout (sidebar, pager)
+│   │   └── spec.html          # Spec layout (sections sidebar, versions)
 │   ├── build/                 # Builder section, served at /build/
 │   │   ├── index.md           # Section hub
 │   │   ├── manufacturers.md   # Why build on Sendspin
@@ -94,6 +95,7 @@ Redirects live in `src/_redirects.liquid`, which builds `_redirects` at the site
 │   ├── style.css              # Tokens, chrome, and shared primitives
 │   ├── homepage.css           # Homepage section styles
 │   ├── guide.css              # Implementation guide layout, callouts, print
+│   ├── spec.css               # Spec page additions to guide.css
 │   ├── videos/                # Pairing walkthroughs recorded by ma-pairing-e2e
 │   ├── js/                    # Live demo card, mermaid, spec links
 │   └── images/                # Images and partner logos

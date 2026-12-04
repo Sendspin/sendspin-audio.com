@@ -1,0 +1,46 @@
+---
+layout: base
+custom_main: true
+---
+{% assign latest = specVersions | first %}
+{% assign groups = content | specToc: parts %}
+<main class="page-content guide spec">
+  <div class="container guide__shell">
+    <details class="guide__drawer" open>
+      <summary class="guide__drawer-summary">Specification contents</summary>
+      <nav class="guide__nav" aria-label="Specification contents">
+        {% include "spec-version-picker.html" %}
+        {% for group in groups %}
+        <p class="eyebrow guide__nav-section">{{ group.name }}</p>
+        <ul class="guide__nav-list">
+          {% for h in group.headings %}
+          <li>
+            <a class="guide__nav-link" href="#{{ h.id }}">{{ h.text }}</a>
+            {% if h.subs.size > 0 %}
+            <ul class="guide__nav-sub">
+              {% for s in h.subs %}<li class="spec__nav-h{{ s.level }}"><a href="#{{ s.id }}">{{ s.text }}</a></li>{% endfor %}
+            </ul>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% endfor %}
+      </nav>
+    </details>
+    {% include "drawer-script.html" %}
+    <article class="guide__article">
+      {% if version != latest.version %}
+      <p class="callout callout--warn spec__old">
+        This is version {{ version }}. The latest version is
+        <a class="spec__switch" href="{{ latest.url }}">{{ latest.version }}</a>.
+      </p>
+      {% endif %}
+      <h1>Sendspin Protocol Specification</h1>
+      <p class="spec__meta">
+        <span>Released {{ released }}</span>
+        <a href="https://github.com/Sendspin/spec/releases/tag/{{ version }}">Release notes</a>
+      </p>
+      {{ content }}
+    </article>
+  </div>
+</main>
