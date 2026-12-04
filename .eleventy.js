@@ -1,5 +1,6 @@
 const markdownIt = require("markdown-it");
 const markdownItAnchor = require("markdown-it-anchor");
+const specVersions = require("./src/_data/specVersions.js");
 
 // GitHub-compatible slugify function
 function githubSlugify(str) {
@@ -40,6 +41,19 @@ module.exports = function (eleventyConfig) {
   // Eleventy's --watch picks up edits automatically; no `cp -r public dist` needed in scripts.
   eleventyConfig.addPassthroughCopy({ public: "/" });
 
+  // The dev server ignores Netlify's _redirects, so mirror the spec redirects.
+  eleventyConfig.setServerOptions({
+    middleware: [
+      (req, res, next) => {
+        const path = req.url.split("?")[0].replace(/\/$/, "");
+        if (path === "/spec") res.writeHead(302, { Location: specVersions()[0].url });
+        else if (path === "/build/spec") res.writeHead(301, { Location: "/spec/1.0.0-rc1/" });
+        else return next();
+        res.end();
+      },
+    ],
+  });
+
   // Implementation guide: chapters are the pages tagged `guide`, ordered by
   // `order` and grouped into sidebar sections by `section` (first appearance wins).
   eleventyConfig.addCollection("guideChapters", sortedGuideChapters);
@@ -68,6 +82,32 @@ module.exports = function (eleventyConfig) {
     return headings;
   });
 
+  // H2 sections of a spec version with their h3 and h4 subsections, grouped into the
+  // parts its front matter lists. A part starts at the h2 whose upstream slug matches,
+  // with or without a section number.
+  eleventyConfig.addFilter("specToc", (html, parts) => {
+    const groups = [];
+    for (const [, level, id, inner] of html.matchAll(/<h([234])[^>]*\sid="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g)) {
+      const text = inner.replace(/<(?!\/?code>)[^>]+>/g, "").replace(/^#\s*/, "").trim();
+      if (level !== "2") {
+        if (!groups.length) throw new Error(`Spec heading #${id} comes before the first part`);
+        groups.at(-1).headings.at(-1).subs.push({ id, text, level });
+        continue;
+      }
+      const slug = inner.match(/<a id="(?!section-)([^"]+)">/)?.[1] ?? id;
+      const part = parts.find((p) => p.start === slug);
+      if (part) groups.push({ name: part.name, headings: [] });
+      if (!groups.length) throw new Error(`Spec heading #${id} comes before the first part`);
+      groups.at(-1).headings.push({ id, text, subs: [] });
+    }
+    for (const part of parts) {
+      if (!groups.some((g) => g.name === part.name)) {
+        throw new Error(`Spec part ${part.name} starts at #${part.start}, which is not an h2`);
+      }
+    }
+    return groups;
+  });
+
   // Prepare a chapter for the one-page view: demote headings one level so the
   // chapter title can be the h2, namespace ids so chapters cannot collide, and
   // turn links between chapters into in-page anchors.
@@ -92,6 +132,21 @@ module.exports = function (eleventyConfig) {
       placement: "before",
       space: false,
     }),
+  });
+
+  // Spec headings carry the upstream anchors <a id="slug"></a><a id="section-6.1"></a>.
+  // Move the section id onto the heading itself, which the "#" link then uses.
+  md.core.ruler.before("anchor", "spec_section_ids", (state) => {
+    state.tokens.forEach((token, i) => {
+      if (token.type !== "heading_open") return;
+      const children = state.tokens[i + 1].children;
+      const at = children.findIndex(
+        (child, j) => /^<a id="section-[^"]+">$/.test(child.content) && children[j + 1]?.content === "</a>"
+      );
+      if (at < 0) return;
+      token.attrSet("id", children[at].content.match(/id="([^"]+)"/)[1]);
+      children.splice(at, 2);
+    });
   });
 
   // Convert ```mermaid blocks to <pre class="mermaid">

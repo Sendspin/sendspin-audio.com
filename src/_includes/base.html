@@ -8,6 +8,8 @@
 Sendspin: Whole-home audio, without the lock-in.
 {%- endif -%}
 {%- endcapture %}
+{% assign in_build = false %}
+{% if page.url contains "/build/" or page.url contains "/spec/" %}{% assign in_build = true %}{% endif %}
 {% comment %}
 <!-- prettier-unignore -->
 {% endcomment %}
@@ -26,6 +28,7 @@ Sendspin: Whole-home audio, without the lock-in.
     <link rel="icon" href="/images/sendspin-favicon.png?v=20260916" type="image/png" sizes="192x192" />
     <meta name="description" content="{{ description }}" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {% if noindex %}<meta name="robots" content="noindex" />{% endif %}
     <meta property="og:title" content="{{ full_title }}" />
     <meta property="og:site_name" content="Sendspin" />
     <meta
@@ -96,11 +99,11 @@ Sendspin: Whole-home audio, without the lock-in.
         <a class="banner__cta" href="mailto:sendspin@openhomefoundation.org">Set up a meeting</a>
       </div>
     </aside>
-    <nav class="nav{% if page.url contains '/build/' %} nav--build{% endif %}">
+    <nav class="nav{% if in_build %} nav--build{% endif %}">
       <div class="container nav__inner">
         <div class="nav__brand">
           {% include "brand.html" %}
-          {% if page.url contains "/build/" %}
+          {% if in_build %}
           <span class="nav__crumb-sep" aria-hidden="true">/</span>
           <a class="nav__crumb" href="/build/">Build</a>
           {% endif %}
@@ -120,13 +123,13 @@ Sendspin: Whole-home audio, without the lock-in.
           {% if page.url == "/" %}
           <a class="nav__link" href="#whole-room">The experience</a>
           <a class="nav__link" href="#live-demo">Live demo</a>
-          {% elsif page.url contains "/build/" %}
+          {% elsif in_build %}
           <a class="nav__link {% if page.url == '/build/manufacturers/' %}is-active{% endif %}" href="/build/manufacturers/">Why Sendspin</a>
           <a class="nav__link {% if page.url contains '/build/guide/' %}is-active{% endif %}" href="/build/guide/">How to build</a>
           <a class="nav__link {% if page.url == '/build/sdks/' %}is-active{% endif %}" href="/build/sdks/">SDKs</a>
-          <a class="nav__link {% if page.url == '/build/spec/' %}is-active{% endif %}" href="/build/spec/">Spec</a>
+          <a class="nav__link {% if page.url contains '/spec/' %}is-active{% endif %}" href="/spec/">Spec</a>
           {% endif %}
-          {% unless page.url contains "/build/" %}
+          {% unless in_build %}
           <a class="nav__cta" href="/build/">Build with Sendspin</a>
           {% endunless %}
         </div>

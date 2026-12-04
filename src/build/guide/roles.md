@@ -19,7 +19,7 @@ A role is a capability a client offers. The client lists the roles it supports i
 | `visualizer` | Receives loudness, beat, spectrum and peak events timed to the audio. | Lights or a screen, and the time filter. | Light strips, LED matrices, lamps, visualizer screens. |
 | `color` | Receives a small palette derived from the artwork or the music, with guaranteed contrast. | Anything that can show a colour. | Ambient lighting, UI theming on displays. |
 
-Spec: [Role Versioning](/build/spec/#role-versioning), and one section per role from [Player messages](/build/spec/#player-messages) onwards.
+Spec: [Role Versioning](/spec/#role-versioning), and one section per role from [Player messages](/spec/#player-messages) onwards.
 
 ## How they combine
 

@@ -13,7 +13,7 @@ Show every discovered client under the name from its `client/hello`, with the ma
 
 Show a fourth state for a device that is playing from another server. Your connection to it ended with `another_server` or was refused with `concurrent_attempt`; show it as available, say where it went if you know, and let the next play command take it back.
 
-Spec: [Unpaired Access](/build/spec/#unpaired-access), [`client/goodbye`](/build/spec/#client--server-clientgoodbye).
+Spec: [Unpaired Access](/spec/#unpaired-access), [`client/goodbye`](/spec/#client--server-clientgoodbye).
 
 ## Approve or pair
 
@@ -21,7 +21,7 @@ Spec: [Unpaired Access](/build/spec/#unpaired-access), [`client/goodbye`](/build
 
 A device that admits unpaired access will play for any server its operator approves. Give approval a dedicated control, "Allow this device" or similar, on the device's row. For playback roles you may also take an action that clearly means "use this device", such as pressing play on it, as implied approval; pressing play on a speaker you just unboxed and hearing music is the experience people know from casting. Never imply approval for the source role: an input is approved only through the explicit control. Approval persists across restarts, the operator can revoke it, and it is discarded when the device pairs, because pairing supersedes it.
 
-Spec: [Unpaired Access](/build/spec/#unpaired-access), [Source messages](/build/spec/#source-messages).
+Spec: [Unpaired Access](/spec/#unpaired-access), [Source messages](/spec/#source-messages).
 
 ### Pairing as an action
 
@@ -29,7 +29,7 @@ Offer pairing as a clearly visible action for every unknown client, and keep it 
 
 Every device also implements the pairing PSK method, but keep it out of the user-facing flow. It is for automation: Home Assistant hands an ESPHome device's token to Music Assistant, and the device appears paired without anyone being asked anything. Expose it through an API or an advanced settings page for integrations and administrators. Keep it out of the code-entry screen. Wherever you accept a token, decode leniently: trim whitespace, uppercase, accept it with or without the `SP:` prefix, and read `9` as `2`, since the token alphabet substitutes one for the other. Before starting, check that the client key inside the token is the `client_id` of the connection. If the token belongs to a different device, explain the mismatch before starting the handshake.
 
-Spec: [pair-method descriptor](/build/spec/#client--server-clienthello-pair-method-descriptor), [Pairing Token](/build/spec/#pairing-token), [Pairing PSK Flow](/build/spec/#pairing-psk-flow).
+Spec: [pair-method descriptor](/spec/#client--server-clienthello-pair-method-descriptor), [Pairing Token](/spec/#pairing-token), [Pairing PSK Flow](/spec/#pairing-psk-flow).
 
 ### Entering a code
 
@@ -37,7 +37,7 @@ Show one slot per digit, grouped the way the device groups them: `123-456` for a
 
 After a wrong dynamic code, the device asks for another round and shows or speaks the same code again. After a wrong static code, the attempt fails and you start a new one, within the five the device's pairing window allows. Say "that code did not match" and put the cursor back in the first slot. While the device holds an attempt back, it sends `client/pair-pending`, sometimes with a `message` such as "Press the pairing button on the back". Show that message verbatim, as plain text attributed to the device, never as markup or a link, because it comes from a peer you have not authenticated yet. Apply your own timeout while you wait; a device that never comes back must not leave a spinner forever. A cancel button sends `pair/abort` with reason `user_cancelled`, followed by an activation that leaves pairing, so the device can show why the attempt ended.
 
-Spec: [Pairing Code Presentation](/build/spec/#pairing-code-presentation), [Rounds](/build/spec/#rounds), [Pairing Window](/build/spec/#pairing-window), [`client/pair-pending`](/build/spec/#client--server-clientpair-pending), [`pair/abort`](/build/spec/#client--server-pairabort), [Entering and leaving pairing](/build/spec/#entering-and-leaving-pairing).
+Spec: [Pairing Code Presentation](/spec/#pairing-code-presentation), [Rounds](/spec/#rounds), [Pairing Window](/spec/#pairing-window), [`client/pair-pending`](/spec/#client--server-clientpair-pending), [`pair/abort`](/spec/#client--server-pairabort), [Entering and leaving pairing](/spec/#entering-and-leaving-pairing).
 
 <div class="callout callout--example">
 <p class="callout__title">Music Assistant does it like this</p>
@@ -57,13 +57,13 @@ The [Music Assistant end-to-end tests](https://github.com/Sendspin/ma-pairing-e2
 
 Once both sides have persisted the record, you re-handshake the live connection to the new key. Nothing closes and a running stream keeps running. Show the device as paired from then on. Offer unpair on the device's page: `server/unpair` makes both sides forget the record, the device says goodbye with reason `unpaired`, and it is an unknown device again until someone approves or pairs it.
 
-Spec: [Re-handshake](/build/spec/#re-handshake), [`server/unpair`](/build/spec/#server--client-serverunpair).
+Spec: [Re-handshake](/spec/#re-handshake), [`server/unpair`](/spec/#server--client-serverunpair).
 
 ### Credential mismatch
 
 A device you paired may stop recognizing you: it was factory reset, it evicted your record to make room for another server, or a pairing was interrupted between the two finalize messages. The handshake then falls back to the Sentinel key and tells you, authenticated, that the device could not use your credential. Do not quietly continue as an unpaired session. The specification forbids playing on the device while your record exists, and a silent fallback is exactly what a man in the middle would want. Show a warning on the device, "This device no longer recognizes this server", name the likely causes, and offer re-pairing, which replaces the record.
 
-Spec: [Sentinel Fallback](/build/spec/#sentinel-fallback), [Pairing Records](/build/spec/#pairing-records).
+Spec: [Sentinel Fallback](/spec/#sentinel-fallback), [Pairing Records](/spec/#pairing-records).
 
 ## Play
 
@@ -73,7 +73,7 @@ Send the operator's languages in `server/hello`. A speaker that reads out a pair
 
 Sources get their own flow: a separate, explicit approval, a clear way to start and stop streaming an input, and a visible indicator while it streams. A microphone device ships with unpaired access off. Explain that it needs pairing before the user can approve it.
 
-Spec: [`server/hello`](/build/spec/#server--client-serverhello), [Source messages](/build/spec/#source-messages).
+Spec: [`server/hello`](/spec/#server--client-serverhello), [Source messages](/spec/#source-messages).
 
 <div class="callout callout--example">
 <p class="callout__title">Music Assistant does it like this</p>
@@ -95,7 +95,7 @@ A device that reports itself unavailable, because the TV switched to HDMI or ano
 
 Keep the paired, approved and unknown states visible in settings too, with unpair and revoke next to them, so an operator who sells a speaker can forget it in one place.
 
-Spec: [External Source Handling](/build/spec/#external-source-handling).
+Spec: [External Source Handling](/spec/#external-source-handling).
 
 ## States to design
 

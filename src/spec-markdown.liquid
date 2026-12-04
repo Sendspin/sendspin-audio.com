@@ -1,0 +1,11 @@
+---
+pagination:
+  data: specVersions
+  size: 1
+  alias: spec
+permalink: "/spec/{{ spec.version }}/spec.md"
+eleventyExcludeFromCollections: true
+---
+# Sendspin Protocol Specification {{ spec.version }}
+
+{{ spec.markdown -}}

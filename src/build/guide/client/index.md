@@ -5,7 +5,7 @@ description: The work of building a Sendspin client in the order you will do it;
 order: 20
 ---
 
-Build a client in the following order. Each step links to the relevant [specification](/build/spec/) rules and SDK hooks. See the [pairing chapter](/build/guide/client/pairing/) and the [roles chapter](/build/guide/roles/) for details.
+Build a client in the following order. Each step links to the relevant [specification](/spec/) rules and SDK hooks. See the [pairing chapter](/build/guide/client/pairing/) and the [roles chapter](/build/guide/roles/) for details.
 
 ## 1. Pick an SDK
 
@@ -23,7 +23,7 @@ Whatever you pick, install [sendspin-cpp-cli](https://github.com/Sendspin/sendsp
 
 A client has four components: an mDNS advertisement (`_sendspin._tcp` with the `path` TXT record), a small WebSocket server for servers to connect to, the Sendspin core (handshake, messages, time filter), and your sinks: the audio output, and a display or lights if you have them. The SDK is the core and, in sendspin-cpp, the WebSocket server; the advertisement and the sinks are yours.
 
-Spec: [Server Initiated Connections](/build/spec/#server-initiated-connections), [Encryption](/build/spec/#encryption).
+Spec: [Server Initiated Connections](/spec/#server-initiated-connections), [Encryption](/spec/#encryption).
 
 ## 3. Identity and what to persist
 
@@ -38,31 +38,31 @@ Decide on persistent storage before anything else, because several things must s
 
 In sendspin-cpp all of this goes through your `SendspinPersistenceProvider`.
 
-Spec: [Identities](/build/spec/#identities), [Pairing Records](/build/spec/#pairing-records), [Multiple servers](/build/spec/#multiple-servers-server-initiated).
+Spec: [Identities](/spec/#identities), [Pairing Records](/spec/#pairing-records), [Multiple servers](/spec/#multiple-servers-server-initiated).
 
 ## 4. Announce what you can do
 
 `client/hello` is where the server learns what it is talking to. List your roles in preference order. List formats with `flac` or `pcm` present so every server can serve you; Opus is optional and carries third-party patent licensing for commercial hardware. A player that cannot switch sample rates without a gap should list one rate and let the server resample. Fill in `device_info` with manufacturer, model and firmware version. Send the MAC address only when you have a deliberate reason: it is a stable identifier. Add a name, your current `unpaired_access` setting and the pairing methods you offer.
 
-Spec: [`client/hello`](/build/spec/#client--server-clienthello), [player@v1 support object](/build/spec/#client--server-clienthello-playerv1-support-object).
+Spec: [`client/hello`](/spec/#client--server-clienthello), [player@v1 support object](/spec/#client--server-clienthello-playerv1-support-object).
 
 ## 5. Let the clock converge before you say you are available
 
 Run the time filter from the moment the connection is up. The [reference implementation](https://github.com/Sendspin/time-filter) is a Kalman filter you can use as is, and a burst of about eight time exchanges every ten seconds is the known-good baseline. Do not report `available: true` until the filter has converged; a player that starts early plays out of sync and then corrects audibly. sendspin-cpp runs the filter for you.
 
-Spec: [Clock Synchronization](/build/spec/#clock-synchronization).
+Spec: [Clock Synchronization](/spec/#clock-synchronization).
 
 ## 6. Report timing parameters honestly
 
 Two numbers in your player state tell the server how far ahead to send. `required_lead_time_ms` is measured from the start trigger to the first chunk you can play in full; it is often lower for a `stream/clear` on a warm pipeline than for a cold `stream/start`, and you may lower it while a stream runs. `min_buffer_ms` comes from the upper tail, around the 95th percentile, of the arrival-delay distribution, measured over a window long enough to include interference, and debounced so it does not jump on every blip. Report the lowest values that reliably avoid underruns. Padding these numbers adds latency for every listener, which is especially noticeable with live sources such as a turntable or a TV.
 
-Spec: [`client/state` player object](/build/spec/#client--server-clientstate-player-object), [Server Audio Send Constraints](/build/spec/#server-audio-send-constraints).
+Spec: [`client/state` player object](/spec/#client--server-clientstate-player-object), [Server Audio Send Constraints](/spec/#server-audio-send-constraints).
 
 ## 7. Set the static output delay
 
 Everything after the point where you measure playback (DSP, amplifier, DAC chain, external speakers) that you know about goes in as a default `output_delay_ms`. Let the user adjust it between 0 and 5000 ms, persist it, and keep separate values if the output can change. Delays before the port, such as your own audio buffers, are yours to compensate internally. Decreasing the delay can temporarily leave more audio buffered than you advertised; stay operational and drop quietly if you must.
 
-Spec: [`client/state` player object](/build/spec/#client--server-clientstate-player-object).
+Spec: [`client/state` player object](/spec/#client--server-clientstate-player-object).
 
 ## 8. Stay in sync
 
@@ -77,37 +77,37 @@ When a chunk's start is already in the past but its tail is still playable, deco
 
 In sendspin-cpp your `on_audio_write` callback receives corrected PCM; the library does the measurement and correction.
 
-Spec: [Sync Accuracy](/build/spec/#sync-accuracy), [Correction Quality](/build/spec/#correction-quality), [Suggested correction strategy](/build/spec/#suggested-correction-strategy).
+Spec: [Sync Accuracy](/spec/#sync-accuracy), [Correction Quality](/spec/#correction-quality), [Suggested correction strategy](/spec/#suggested-correction-strategy).
 
 ## 9. Volume
 
 Volume is perceived loudness. Convert it to amplitude with `(volume / 100)^1.5` and apply changes over a short ramp. Mute is independent of volume: a volume command never unmutes. A hardware knob you cannot drive remotely is reported in state but left out of `supported_commands`, so the server shows it read-only.
 
-Spec: [Player messages](/build/spec/#player-messages), [`client/state` player object](/build/spec/#client--server-clientstate-player-object).
+Spec: [Player messages](/spec/#player-messages), [`client/state` player object](/spec/#client--server-clientstate-player-object).
 
 ## 10. Yield to and reclaim from other sources
 
 Report `available: false` only while you will not yield: HDMI in use, a Bluetooth session, another protocol owning the output. If Sendspin could take the device back at any moment, stay available and send `client/leave` instead so you stop taking part in the group. Keep processing `stream/start`, `stream/clear` and `stream/end` while unavailable; they may have crossed your update on the wire. A device that is also a source, such as a TV, never plays its own input locally; it plays only what the server sends back.
 
-Spec: [External Source Handling](/build/spec/#external-source-handling), [Source messages](/build/spec/#source-messages).
+Spec: [External Source Handling](/spec/#external-source-handling), [Source messages](/spec/#source-messages).
 
 ## 11. Disconnect politely and reconnect sensibly
 
 Send `client/goodbye` with the reason that fits: `another_server` when you switch, `shutdown` when you power off, `restart` when you will be back, `user_request` when the user disconnected you. On server-initiated setups the server reconnects. On client-initiated setups, after a lost connection reconnect with exponential backoff, starting at one second and doubling to a 30 second cap, with no limit on retries. Back off after a Noise failure too.
 
-Spec: [`client/goodbye`](/build/spec/#client--server-clientgoodbye).
+Spec: [`client/goodbye`](/spec/#client--server-clientgoodbye).
 
 ## 12. Power an attached amplifier from playback state
 
 `group/update` tells you whether your group is playing. Switch the amplifier on when it is and off after a vendor-chosen idle time.
 
-Spec: [`group/update`](/build/spec/#server--client-groupupdate).
+Spec: [`group/update`](/spec/#server--client-groupupdate).
 
 ## 13. Factory reset
 
 A factory reset restores what you manufactured the device with (identity keypair, pairing PSK, static pairing code, calibrated output delay) and clears everything accumulated since, pairing records included.
 
-Spec: [Definitions](/build/spec/#definitions).
+Spec: [Definitions](/spec/#definitions).
 
 ## 14. Before you ship
 
