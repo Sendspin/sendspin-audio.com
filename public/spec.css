@@ -111,6 +111,7 @@
 .spec__picker-list a:hover { background: var(--ss-cream); }
 @media (max-width: 900px) {
   .spec__picker { position: relative; background: none; }
+  .page-content.spec { padding-top: 0; }
   .spec .guide__drawer {
     position: sticky;
     top: 72px;
