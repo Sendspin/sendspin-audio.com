@@ -111,6 +111,40 @@
 .spec__picker-list a:hover { background: var(--ss-cream); }
 @media (max-width: 900px) {
   .spec__picker { position: relative; background: none; }
+  .spec .guide__drawer {
+    position: sticky;
+    top: 72px;
+    z-index: 40;
+    margin-inline: calc(-1 * clamp(20px, 4vw, 40px));
+    border: 0;
+    border-bottom: 1px solid var(--nav-build-line);
+    border-radius: 0;
+    background: var(--nav-build-bg);
+    backdrop-filter: var(--nav-blur);
+    -webkit-backdrop-filter: var(--nav-blur);
+  }
+  .spec .guide__drawer-summary { padding-inline: clamp(20px, 4vw, 40px); }
+  .spec .guide__drawer-summary > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .spec__current { margin-left: var(--sp-2); color: var(--fg-3); font-weight: var(--fw-regular); }
+  /* The open list floats over the text, so opening it never moves the reading position. */
+  .spec .guide__drawer .guide__nav {
+    position: absolute;
+    top: calc(100% + 1px);
+    left: 0;
+    right: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--sp-4) clamp(20px, 4vw, 40px);
+    background: var(--ss-cream);
+    border-bottom: 1px solid var(--ss-cream-deep);
+    box-shadow: var(--shadow-3);
+  }
+  .spec .guide__article [id] { scroll-margin-top: calc(72px + 50px + var(--sp-4)); }
 }
 .spec .guide__drawer {
   scrollbar-width: thin;

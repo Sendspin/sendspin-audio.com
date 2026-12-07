@@ -21,17 +21,19 @@
   showHeading();
   window.addEventListener("hashchange", showHeading);
 
-  // A heading the reader navigated to wins while it is in the top third, or on screen at the end of the page.
+  // A heading the reader navigated to wins while it is above the reading line, or on screen at the end of the page.
   function currentHeading() {
     if (!scrollY) return null;
+    // The reading line sits a third down the window, but never above where a heading lands after a jump.
+    var line = Math.max(innerHeight / 3, headings.length ? parseFloat(getComputedStyle(headings[0]).scrollMarginTop) + 1 : 0);
     if (target) {
       var top = target.getBoundingClientRect().top;
       var atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 1;
-      if (top >= 0 && (top < innerHeight / 3 || (atBottom && top < innerHeight))) return target;
+      if (top >= 0 && (top < line || (atBottom && top < innerHeight))) return target;
       if (top < 0) target = null;
     }
     var current = null;
-    for (var i = 0; i < headings.length && headings[i].getBoundingClientRect().top < innerHeight / 3; i++) {
+    for (var i = 0; i < headings.length && headings[i].getBoundingClientRect().top < line; i++) {
       current = headings[i];
     }
     return current;
@@ -48,6 +50,8 @@
   var nav = document.querySelector(".guide__nav");
   var drawer = nav && nav.closest(".guide__drawer");
   var picker = nav && nav.querySelector(".spec__picker");
+  var current = drawer && drawer.querySelector(".spec__current");
+  var narrow = matchMedia("(max-width: 900px)");
   var navLinks = {};
   var activeLink = null;
   var activeHeading = null;
@@ -76,17 +80,19 @@
       });
     }
     activeLink = link;
+    if (current) current.textContent = link ? link.textContent : "";
     if (!link) return;
     var section = link.closest(".guide__nav-list > li");
     section.classList.add("is-open");
     section.querySelector(".guide__nav-link").classList.add("is-active");
     link.classList.add("is-active");
     link.setAttribute("aria-current", "location");
-    var box = drawer.getBoundingClientRect();
-    var top = Math.max(box.top, picker ? picker.getBoundingClientRect().bottom : box.top);
+    var list = narrow.matches ? nav : drawer;
+    var box = list.getBoundingClientRect();
+    var top = picker && !narrow.matches ? Math.max(box.top, picker.getBoundingClientRect().bottom) : box.top;
     var rect = link.getBoundingClientRect();
-    if (rect.top < top) drawer.scrollTop -= top - rect.top;
-    else if (rect.bottom > box.bottom) drawer.scrollTop += rect.bottom - box.bottom;
+    if (rect.top < top) list.scrollTop -= top - rect.top;
+    else if (rect.bottom > box.bottom) list.scrollTop += rect.bottom - box.bottom;
   }
 
   if (nav) {
@@ -101,14 +107,30 @@
       requestAnimationFrame(function () {
         queued = false;
         updateNav();
+        if (drawer.open && narrow.matches) fitList();
       });
     }, { passive: true });
     window.addEventListener("hashchange", updateNav);
+    // The bar sits lower until it sticks under the header, so fit the open list to the space below it.
+    function fitList() {
+      nav.style.maxHeight = drawer.open && narrow.matches ? innerHeight - nav.getBoundingClientRect().top + "px" : "";
+    }
+    window.addEventListener("resize", fitList);
+    narrow.addEventListener("change", fitList);
+    drawer.addEventListener("toggle", function () {
+      fitList();
+      if (drawer.open && narrow.matches && activeLink) {
+        nav.scrollTop += activeLink.getBoundingClientRect().top - nav.getBoundingClientRect().top - nav.clientHeight / 3;
+      }
+    });
+    document.addEventListener("focusin", function (e) {
+      if (narrow.matches && drawer.open && !drawer.contains(e.target)) drawer.open = false;
+    });
     updateNav();
   }
 
   document.addEventListener("keydown", function (e) {
-    var open = e.key === "Escape" && document.querySelector(".spec__picker[open]");
+    var open = e.key === "Escape" && (document.querySelector(".spec__picker[open]") || (narrow.matches && drawer && drawer.open && drawer));
     if (!open) return;
     open.open = false;
     if (open.contains(document.activeElement)) open.querySelector("summary").focus();
@@ -117,6 +139,8 @@
   document.addEventListener("click", function (e) {
     var inPage = e.target.closest("a[href^='#']");
     if (inPage) target = findHeading(inPage.getAttribute("href"));
+    // On narrow screens the open contents cover the text, so following a link or tapping outside closes them.
+    if (drawer && drawer.open && narrow.matches && (inPage || !drawer.contains(e.target))) drawer.open = false;
     document.querySelectorAll(".spec__picker[open]").forEach(function (picker) {
       if (!picker.contains(e.target)) picker.open = false;
     });
