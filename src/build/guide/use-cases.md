@@ -75,7 +75,7 @@ Each case names the roles involved, how the device connects, which pairing metho
     <p><strong>Roles:</strong> source.</p>
     <ul>
       <li>The device captures, timestamps and sends audio. The server resamples and mixes.</li>
-      <li>Report in <code>signal</code> whether the input has audio, so the server can start the room when the needle drops and stop it when the record ends.</li>
+      <li>Report in <code>signal</code> whether the input has audio, so the server can start the room when the needle drops and stop it when the record ends. See <a href="/build/guide/client/source/">building a source</a>.</li>
       <li>Timestamp from the time filter including drift, not offset alone, or the stream wanders over an evening.</li>
       <li>After a network stall, drop the backlog and resume from live capture instead of bursting old audio.</li>
       <li>A source always requires explicit operator approval on the server, and devices with a microphone should ship with unpaired access off.</li>

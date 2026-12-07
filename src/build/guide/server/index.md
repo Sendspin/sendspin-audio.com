@@ -78,7 +78,7 @@ Nothing streams until you send `start`, and you send `start` only once the opera
 
 Every source reports `signal`, and you may treat a change to `present` as a hint to start the room and a change to `absent` as a hint to stop it. Act on changes, not on the value, so a turntable that still reports `present` after the user stopped its stream does not restart it. The first `signal` after you activate the source role, or after the client reports `available: true` again, counts as a change, so you can start or resume a turntable switched on mid-record, a source that reconnects mid-stream, and one that comes back after another system used it. You may remember that the user stopped a source and skip the automatic start after a reconnect.
 
-A source may decline your `start` by sending `client-stream/end` without opening a stream, for example when its sharing is off or its microphone is muted. Treat that as a decline, not a protocol error: show the user that the source declined, and do not send `start` again in a loop. When a source ends an open stream itself, stop playing it, since it sends no audio until your next `start`.
+A source may decline your `start` by sending `client-stream/end` without opening a stream, for example when its sharing is off or its microphone is muted. Treat that as a decline, not a protocol error: show the user that the source declined, and do not send `start` again in a loop. When a source ends an open stream itself, stop playing it, since it sends no audio until your next `start`. How a source decides `signal` is in [building a source](/build/guide/client/source/).
 
 <div class="callout callout--example">
 <p class="callout__title">Music Assistant does it like this</p>

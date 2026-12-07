@@ -5,7 +5,7 @@ description: The work of building a Sendspin client in the order you will do it;
 order: 20
 ---
 
-Build a client in the following order. Each step links to the relevant [specification](/spec/) rules and SDK hooks. See the [pairing chapter](/build/guide/client/pairing/) and the [roles chapter](/build/guide/roles/) for details.
+Build a client in the following order. Each step links to the relevant [specification](/spec/) rules and SDK hooks. See the [pairing chapter](/build/guide/client/pairing/) and the [roles chapter](/build/guide/roles/) for details, and the [source chapter](/build/guide/client/source/) if your device captures audio.
 
 ## 1. Pick an SDK
 
