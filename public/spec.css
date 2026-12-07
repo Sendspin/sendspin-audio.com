@@ -56,22 +56,30 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-xs);
-  background: var(--bg-elev);
+  padding: 6px 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  background: transparent;
   color: var(--fg-1);
-  font-weight: var(--fw-medium);
+  font-size: 14px;
+  font-weight: var(--fw-semibold);
   list-style: none;
   cursor: pointer;
+  transition: background var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+.spec__picker > summary:hover,
+.spec__picker[open] > summary {
+  background: var(--ss-espresso);
+  border-color: var(--ss-espresso);
+  color: var(--fg-on-dark-strong);
 }
 .spec__picker > summary::-webkit-details-marker { display: none; }
 .spec__picker > summary::after {
   content: "";
   width: 6px;
   height: 6px;
-  border-right: 2px solid var(--fg-2);
-  border-bottom: 2px solid var(--fg-2);
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
   transform: translateY(-2px) rotate(45deg);
 }
 .spec__picker[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
