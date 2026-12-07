@@ -29,7 +29,7 @@ Spec: [Identities](/spec/#identities).
 
 After the handshake, send `server/hello` with your name and the operator's `languages`. Devices use that list to pick the language in which they speak or display a pairing code, so send the operator's configured languages. Read `client/hello`: roles, formats, `device_info`, whether the device admits unpaired access, and the pairing methods it offers. When a client lists a role or version you do not implement, count it. It means the client speaks a newer revision than you do and your server needs an update.
 
-Then declare your purpose with `server/activate`: `playback` only when you will play on this client, `pairing` while a pairing attempt runs, and nothing otherwise. Drop an activity as soon as its purpose ends. Clients arbitrate between servers on the highest activity declared, so a `playback` that lingers after the music stopped blocks the next server from using that device.
+Then declare your purpose with `server/activate`: `playback` only when you will play on this client or stream from its source, `pairing` while a pairing attempt runs, and nothing otherwise. Drop an activity as soon as its purpose ends. Clients arbitrate between servers on the highest activity declared, so a `playback` that lingers after the music stopped blocks the next server from using that device.
 
 Spec: [`server/hello`](/spec/#server--client-serverhello), [`client/hello`](/spec/#client--server-clienthello), [`server/activate`](/spec/#server--client-serveractivate), [Detecting Outdated Servers](/spec/#detecting-outdated-servers).
 
@@ -74,16 +74,20 @@ Spec: [Command behaviour](/spec/#command-behaviour), [Switch command cycle](/spe
 
 A source timestamps each capture in your time domain, using its time filter in reverse. Do not cut the audio at those timestamps. Estimate the source's effective sample rate from the samples that arrive, use the timestamps to anchor the stream and detect gaps, and absorb the rate deviation with asynchronous sample-rate conversion. After a network stall the timestamps may jump; the samples are what stays continuous.
 
-Nothing streams until you send `start`, and you send `start` only once the operator has explicitly approved this device as a source. Pressing play on a speaker is implied approval for playback; it is never approval for an input. Then decide an auto-switch policy: a source with line sensing reports `signal`, and you may start the room when the needle drops.
+Nothing streams until you send `start`, and you send `start` only once the operator has explicitly approved this device as a source. Pressing play on a speaker is implied approval for playback; it is never approval for an input. Send `start` only while the source role is active and `playback` is among the activities you declared, after the source state that activating the role requires has arrived, and while the client reports `available: true`. A source ignores a `start` without `playback`. Then decide an auto-switch policy.
+
+Every source reports `signal`, and you may treat a change to `present` as a hint to start the room and a change to `absent` as a hint to stop it. Act on changes, not on the value, so a turntable that still reports `present` after the user stopped its stream does not restart it. The first `signal` after you activate the source role, or after the client reports `available: true` again, counts as a change, so you can start or resume a turntable switched on mid-record, a source that reconnects mid-stream, and one that comes back after another system used it. You may remember that the user stopped a source and skip the automatic start after a reconnect.
+
+A source may decline your `start` by sending `client-stream/end` without opening a stream, for example when its sharing is off or its microphone is muted. Treat that as a decline, not a protocol error: show the user that the source declined, and do not send `start` again in a loop. When a source ends an open stream itself, stop playing it, since it sends no audio until your next `start`.
 
 <div class="callout callout--example">
 <p class="callout__title">Music Assistant does it like this</p>
 
-Music Assistant starts the room when an approved input reports signal and stops it when the signal goes away, and lets the user turn that off per source. The off switch matters: an input with hum on it reports signal all day, and a device that is source and player at once can start its own room every time the TV is switched on.
+Music Assistant starts the room two seconds after an approved input's signal changes to present and stops it a minute after it changes to absent, and lets the user turn the automatic start off per source. It does not act on the first signal after a connection yet. The off switch matters: an input with hum on it reports signal all day, and a device that is source and player at once can start its own room every time the TV is switched on.
 
 </div>
 
-Spec: [Source messages](/spec/#source-messages), [source audio chunks](/spec/#client--server-source-audio-chunks-binary).
+Spec: [Source messages](/spec/#source-messages), [Source command semantics](/spec/#source-command-semantics), [Default streaming behavior](/spec/#default-streaming-behavior), [source audio chunks](/spec/#client--server-source-audio-chunks-binary).
 
 ## 10. Availability and groups
 
