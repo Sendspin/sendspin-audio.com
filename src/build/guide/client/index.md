@@ -47,7 +47,7 @@ Spec: [Identities](/spec/#identities), [Pairing Records](/spec/#pairing-records)
 - `flac` with a `bit_depth` of 16 or 24
 - `pcm` with a `bit_depth` of 16
 
-Either one needs 1 or 2 `channels` and a `sample_rate` of 44100 or 48000. Without such an entry, a server may have no format it can send you, so it never starts a stream.
+Either one needs 1 or 2 `channels` and a `sample_rate` of 44100 or 48000. Without such an entry, a server may have no format it can send you, and then it leaves your player role inactive.
 
 Opus is optional and carries third-party patent licensing for commercial hardware. A player that cannot switch sample rates without a gap should list one rate and let the server resample. Fill in `device_info` with manufacturer, model and firmware version. Send the MAC address only when you have a deliberate reason: it is a stable identifier. Add a name, your current `unpaired_access` setting and the pairing methods you offer.
 
