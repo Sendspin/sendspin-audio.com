@@ -1,0 +1,8 @@
+<details class="spec__picker">
+  <summary>Version {{ version }}{% if version == latest.version %} (latest){% endif %}</summary>
+  <ul class="spec__picker-list">
+    {% for v in specVersions %}
+    <li>{% if v.version == version %}<strong aria-current="page">{{ v.version }}{% if forloop.first %} (latest){% endif %}</strong>{% else %}<a class="spec__switch" href="{{ v.url }}">{{ v.version }}{% if forloop.first %} (latest){% endif %}</a>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</details>
