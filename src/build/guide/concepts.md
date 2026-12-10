@@ -102,6 +102,13 @@ For each client with an active player role the server opens a **stream**: a form
 
 The queue is one continuous stream. Track changes do not restart it, which is what makes gapless playback and crossfades work. A seek or a jump to another track clears the buffer and the stream continues from the new position.
 
+<div class="callout callout--note">
+<p class="callout__title">Optional traffic marking</p>
+
+To prioritize Sendspin traffic on busy Wi-Fi, you may mark your sockets with DSCP AF41 (value 34) by setting the IP TOS byte to `0x88`. Common access points put AF41 traffic in their Wi-Fi video queue, with priority over ordinary traffic. The mark helps only when the Wi-Fi is busy. Sendspin works without it. Each side marks only the packets it sends. When only one side marks, clock sync can lose accuracy under heavy load, because the time messages then travel faster one way than the other.
+
+</div>
+
 Spec: [`stream/start`](/spec/#server--client-streamstart), [Server Audio Send Constraints](/spec/#server-audio-send-constraints).
 
 ## Groups
