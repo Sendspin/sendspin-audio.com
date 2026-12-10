@@ -13,7 +13,7 @@ Use ESPHome to build a Sendspin player for an ESP32 without writing C++. [ESPHom
 The component is a hub plus a set of platforms:
 
 - `sendspin:` is the hub. It takes optional `manufacturer`, `model` and `firmware_version` for the `device_info` in `client/hello`, and `task_stack_in_psram` for boards where internal RAM is tight. It turns on ESPHome's high-performance networking automatically.
-- A `media_source` platform `sendspin` that is the player role. It feeds a `speaker_source` media player, which drives any ESPHome speaker pipeline: I2S DAC, internal DAC, a speaker with its own resampler and mixer. Its `initial_static_delay` and `static_delay_adjustable` options are the [output delay](/build/guide/client/#7-set-the-static-output-delay) and whether the user may change it.
+- A `media_source` platform `sendspin` that is the player role. It feeds a `speaker_source` media player, which drives any ESPHome speaker pipeline: I2S DAC, internal DAC, a speaker with its own resampler and mixer. Its `initial_static_delay` and `static_delay_adjustable` options are the [output delay](/build/guide/client/#7-set-the-output-delay) and whether the user may change it.
 - A `media_player` platform `sendspin` that is the controller role: it exposes the group the device is in as a Home Assistant media player, with play, pause, next and volume.
 - A `text_sensor` platform with a `type` of `title`, `artist`, `album` or `album_artist`, and a `sensor` platform with `track_progress`, `track_duration`, `year` or `track`.
 - An `image` platform for artwork, in the `format` and `resize` dimensions your display wants, from the album or the artist channel.
