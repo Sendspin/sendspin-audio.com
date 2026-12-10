@@ -65,7 +65,8 @@
     if (link === activeLink) return;
     if (activeLink) {
       activeLink.removeAttribute("aria-current");
-      nav.querySelectorAll(".is-active, .is-open").forEach(function (el) {
+      // Leave the guide's current chapter link marked.
+      nav.querySelectorAll("a[href^='#'].is-active, .is-open").forEach(function (el) {
         el.classList.remove("is-active", "is-open");
       });
     }
