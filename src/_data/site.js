@@ -1,4 +1,4 @@
-{
+module.exports = {
   "footer": {
     "listen": [
       { "href": "/#whole-room", "label": "The experience" },
@@ -20,4 +20,4 @@
       { "href": "mailto:sendspin@openhomefoundation.org", "label": "Contact" }
     ]
   }
-}
+};
