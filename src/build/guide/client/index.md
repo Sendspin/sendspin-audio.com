@@ -58,7 +58,7 @@ Two numbers in your player state tell the server how far ahead to send. `require
 
 Spec: [`client/state` player object](/spec/#client--server-clientstate-player-object), [Server Audio Send Constraints](/spec/#server-audio-send-constraints).
 
-## 7. Set the static output delay
+## 7. Set the output delay
 
 Everything after the point where you measure playback (DSP, amplifier, DAC chain, external speakers) that you know about goes in as a default `output_delay_ms`. Let the user adjust it between 0 and 5000 ms, persist it, and keep separate values if the output can change. Delays before the port, such as your own audio buffers, are yours to compensate internally. Decreasing the delay can temporarily leave more audio buffered than you advertised; stay operational and drop quietly if you must.
 
