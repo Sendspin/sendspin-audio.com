@@ -50,13 +50,13 @@ Run the suite in your own CI; a single `conformance run` against sendspin-cpp-cl
 
 ## Measure synchronization
 
-The specification sets an [accuracy floor](/spec/#sync-accuracy) of ±1 ms in steady state and a target of ±0.5 ms. Both are measured at the audio output, against what your own time filter predicts the local time should be, with the configured output delay subtracted. The floor is what the suite and the certification program hold you to; the target is what keeps two speakers in one room from sounding smeared.
+The specification sets an [accuracy floor](/spec/#sync-accuracy) of ±1 ms in steady state and a target of ±0.5 ms. Both are measured at the audio output, against what your own time filter predicts the local time should be, with the configured output delay subtracted. Steady state starts ten seconds after the last disturbance, such as a new connection, a seek or an underrun. The floor is what the suite and the certification program hold you to; the target is what keeps two speakers in one room from sounding smeared.
 
 [sync-test](https://github.com/Sendspin/sync-test) measures the actual offset between two clients: it plays a test signal through both, records them on the two channels of a USB sound card and reports the difference over time. Put sendspin-cpp-cli on one channel and your implementation on the other, then run:
 
 - **An hour of playback.** Drift and filter stability only show over time. Log the offset for an hour and look at the trend, not only the average.
-- **Wi-Fi and Ethernet.** Wi-Fi has larger and more variable round-trip times, which is where the time filter's burst strategy matters. The [time-filter](https://github.com/Sendspin/time-filter) reference does about eight exchanges back to back every ten seconds and feeds the sample with the lowest `max_error`; if your numbers are worse than sendspin-cpp-cli's on the same network, compare your strategy to that first.
-- **A late joiner.** Start the reference player, let it run, then join with yours. It should become available only after its filter has converged and land in sync without an audible step.
+- **Wi-Fi and Ethernet.** Wi-Fi has larger and more variable round-trip times, which is where the time filter's burst strategy matters. If your numbers are worse than sendspin-cpp-cli's on the same network, check your bursts, filter parameters and receive times against [step 5 of the client chapter](/build/guide/client/#5-sync-the-clock-before-your-first-state-report) first.
+- **A late joiner.** Start the reference player, let it run, then join with yours. It should land in sync without an audible step.
 - **A seek and a track change.** Both clear the buffer and continue the stream. The offset after the seek must equal the offset before it.
 
 ## Pairing and recovery drills
@@ -76,7 +76,7 @@ Before you call a role done, confirm it against at least two peers.
 
 | Role | Check against peers |
 |---|---|
-| `player` | Plays PCM and FLAC from Music Assistant; Opus if declared. Available only after convergence. Holds ±1 ms next to sendspin-cpp-cli. Volume, mute and output delay round-trip through `client/state`. Late chunks are dropped. |
+| `player` | Plays PCM and FLAC from Music Assistant; Opus if declared. No `client/state` before the first valid time burst. Holds ±1 ms next to sendspin-cpp-cli. Volume, mute and output delay round-trip through `client/state`. Late chunks are dropped. |
 | `source` | Music Assistant distributes the captured audio to a second player in sync. Timestamps include drift. Operator approval is required before anything is sent. |
 | `controller` | Every command acts on the client's own group. `switch` cycles through playing groups. Group state arrives after joining and after each change. |
 | `metadata` | Scheduled updates appear at the track boundary, not on arrival. Missing fields are tolerated. |
