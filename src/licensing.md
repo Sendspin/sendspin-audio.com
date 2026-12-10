@@ -8,7 +8,7 @@ Sendspin is, and will always be, free and open: anyone can implement the protoco
 
 ## The protocol specification
 
-The [Sendspin specification](/spec/) is published under the <a href="https://github.com/Sendspin/spec/blob/main/LICENSE.md" target="_blank" rel="noopener noreferrer">Community Specification License 1.0</a>. The license includes a royalty-free patent license from every contributor for implementations within the specification's <a href="https://github.com/Sendspin/spec/blob/main/SCOPE.md" target="_blank" rel="noopener noreferrer">scope</a>, so you can build Sendspin into your product without paying anyone or asking for permission.
+The [Sendspin specification]({{ latestSpec.url }}) is published under the <a href="https://github.com/Sendspin/spec/blob/main/LICENSE.md" target="_blank" rel="noopener noreferrer">Community Specification License 1.0</a>. The license includes a royalty-free patent license from every contributor for implementations within the specification's <a href="https://github.com/Sendspin/spec/blob/main/SCOPE.md" target="_blank" rel="noopener noreferrer">scope</a>, so you can build Sendspin into your product without paying anyone or asking for permission.
 
 Contributions to the specification are accepted under the <a href="https://github.com/Sendspin/spec/blob/main/CONTRIBUTOR-LICENSE-AGREEMENT.md" target="_blank" rel="noopener noreferrer">Contributor License Agreement</a>. The specification is provided "as is", without warranty; see the license for the full disclaimer.
 

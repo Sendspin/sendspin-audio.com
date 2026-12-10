@@ -127,7 +127,7 @@ Sendspin: Whole-home audio, without the lock-in.
           <a class="nav__link {% if page.url == '/build/manufacturers/' %}is-active{% endif %}" href="/build/manufacturers/">Why Sendspin</a>
           <a class="nav__link {% if page.url contains '/build/guide/' %}is-active{% endif %}" href="/build/guide/">How to build</a>
           <a class="nav__link {% if page.url == '/build/sdks/' %}is-active{% endif %}" href="/build/sdks/">SDKs</a>
-          <a class="nav__link {% if page.url contains '/spec/' %}is-active{% endif %}" href="/spec/">Spec</a>
+          <a class="nav__link {% if page.url contains '/spec/' %}is-active{% endif %}" href="{{ latestSpec.url }}">Spec</a>
           {% endif %}
           {% unless in_build %}
           <a class="nav__cta" href="/build/">Build with Sendspin</a>

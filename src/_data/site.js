@@ -1,4 +1,6 @@
-{
+const latestSpec = require("./latestSpec.js");
+
+module.exports = {
   "footer": {
     "listen": [
       { "href": "/#whole-room", "label": "The experience" },
@@ -11,7 +13,7 @@
       { "href": "/build/manufacturers/", "label": "For hardware makers" },
       { "href": "/build/guide/", "label": "Implementation guide" },
       { "href": "/build/sdks/", "label": "SDKs & libraries" },
-      { "href": "/spec/", "label": "Spec" },
+      { "href": latestSpec.url, "label": "Spec" },
       { "href": "https://www.github.com/Sendspin", "label": "GitHub" }
     ],
     "community": [
@@ -20,4 +22,4 @@
       { "href": "mailto:sendspin@openhomefoundation.org", "label": "Contact" }
     ]
   }
-}
+};
