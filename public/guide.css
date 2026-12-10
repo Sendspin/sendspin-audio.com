@@ -58,6 +58,14 @@
   text-decoration: none;
 }
 .guide__nav-sub a:hover { color: var(--accent-deep); }
+.guide__nav-sub a.is-active {
+  margin-left: -6px;
+  padding-inline: 6px;
+  border-radius: var(--r-xs);
+  background: var(--ss-coral-wash);
+  color: var(--accent-deep);
+  font-weight: var(--fw-semibold);
+}
 
 /* ---------- Previous / next ---------- */
 .guide__pager {
