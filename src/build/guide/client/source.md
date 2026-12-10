@@ -9,7 +9,7 @@ A source tells the server whether it has audio to offer through `signal` in its 
 
 Every source reports `signal`. Set it from what the user does, such as a button or a sharing toggle, from audio detected on the input, or from both. A source that cannot tell reports `absent`, so a server that follows `signal` does not start it on its own. Send `signal` when the source role becomes active, on every change, and in the update that reports `available: true` again, since the server only counts a `signal` it receives.
 
-Spec: [`client/state` source object](/spec/#client--server-clientstate-source-object), [Default streaming behavior](/spec/#default-streaming-behavior).
+Spec: [`client/state` source object]({{ latestSpec.url }}#client--server-clientstate-source-object), [Default streaming behavior]({{ latestSpec.url }}#default-streaming-behavior).
 
 ## Detect audio on the input
 
@@ -57,4 +57,4 @@ Decline a `start` when the user has said no: sharing is off, the microphone is m
 
 An `absent` signal alone is no reason to decline: a server may send `start` without a change to `present` when the user started the source by hand, for example to play a record that detection missed. A source may still choose to stream only while a press on the device asks for it and decline every other `start`, such as a microphone that should open only when someone presses its button.
 
-Spec: [Source command semantics](/spec/#source-command-semantics), [`client-stream/end`](/spec/#client--server-client-streamend).
+Spec: [Source command semantics]({{ latestSpec.url }}#source-command-semantics), [`client-stream/end`]({{ latestSpec.url }}#client--server-client-streamend).

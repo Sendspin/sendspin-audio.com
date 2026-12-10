@@ -5,7 +5,7 @@ order: 11
 mermaid: true
 ---
 
-This chapter introduces clients, servers and the connections between them. Each section ends with a link to the part of the [specification](/spec/) that defines it.
+This chapter introduces clients, servers and the connections between them. Each section ends with a link to the part of the [specification]({{ latestSpec.url }}) that defines it.
 
 ## Clients and servers
 
@@ -24,7 +24,7 @@ Most design decisions in Sendspin push complexity to the server. Clients announc
 
 </div>
 
-Spec: [Definitions](/spec/#definitions), [Role Versioning](/spec/#role-versioning).
+Spec: [Definitions]({{ latestSpec.url }}#definitions), [Role Versioning]({{ latestSpec.url }}#role-versioning).
 
 ## A session, end to end
 
@@ -52,7 +52,7 @@ sequenceDiagram
 
 Everything after the handshake is JSON text messages for control and small binary messages for audio, artwork and visualizer data, all inside one WebSocket connection.
 
-Spec: [Protocol overview](/spec/#protocol-overview), [Communication](/spec/#communication).
+Spec: [Protocol overview]({{ latestSpec.url }}#protocol-overview), [Communication]({{ latestSpec.url }}#communication).
 
 ## Discovery and connection
 
@@ -62,7 +62,7 @@ Server-initiated connections are the only mode with defined behaviour when there
 
 The WebSocket itself is plain `ws://`. All confidentiality comes from the layer inside it.
 
-Spec: [Establishing a Connection](/spec/#establishing-a-connection), [Multiple servers](/spec/#multiple-servers-server-initiated).
+Spec: [Establishing a Connection]({{ latestSpec.url }}#establishing-a-connection), [Multiple servers]({{ latestSpec.url }}#multiple-servers-server-initiated).
 
 ## Encryption and identity
 
@@ -76,7 +76,7 @@ The handshake mixes in a pre-shared key. Which key is used tells both sides how 
 - The device's **pairing PSK**: the server was handed the device's secret out of band, typically by an automated flow such as Home Assistant passing it to Music Assistant, so the two can pair without anyone typing a code.
 - The published **Sentinel PSK**: nobody has proven anything yet. This is an *unpaired* session, good enough to play music on a speaker if the manufacturer allows it, and the starting point for code-based pairing.
 
-Spec: [Encryption](/spec/#encryption), [Pre-Shared Key](/spec/#pre-shared-key).
+Spec: [Encryption]({{ latestSpec.url }}#encryption), [Pre-Shared Key]({{ latestSpec.url }}#pre-shared-key).
 
 ## Pairing and unpaired access
 
@@ -86,7 +86,7 @@ Pairing is not required to play music. A client can admit **unpaired access**, w
 
 The [trust model chapter](/build/guide/pairing-and-encryption/) explains the security properties. The [client pairing](/build/guide/client/pairing/) and [server UX](/build/guide/server/ux/) chapters cover what to build.
 
-Spec: [Pairing](/spec/#pairing), [Unpaired Access](/spec/#unpaired-access).
+Spec: [Pairing]({{ latestSpec.url }}#pairing), [Unpaired Access]({{ latestSpec.url }}#unpaired-access).
 
 ## Time
 
@@ -94,7 +94,7 @@ Every audio chunk carries the server-clock time at which it must come out of the
 
 Because every client translates the same server timestamps to its own clock, a dozen speakers of different makes play the same sample within a fraction of a millisecond of each other. A player reports itself as available only once its filter has converged. It then measures the error at the output, corrects it inaudibly, and drops audio that arrives too late.
 
-Spec: [Clock Synchronization](/spec/#clock-synchronization), [Playback Synchronization](/spec/#playback-synchronization).
+Spec: [Clock Synchronization]({{ latestSpec.url }}#clock-synchronization), [Playback Synchronization]({{ latestSpec.url }}#playback-synchronization).
 
 ## Streams, chunks and buffers
 
@@ -102,7 +102,7 @@ For each client with an active player role the server opens a **stream**: a form
 
 The queue is one continuous stream. Track changes do not restart it, which is what makes gapless playback and crossfades work. A seek or a jump to another track clears the buffer and the stream continues from the new position.
 
-Spec: [`stream/start`](/spec/#server--client-streamstart), [Server Audio Send Constraints](/spec/#server-audio-send-constraints).
+Spec: [`stream/start`]({{ latestSpec.url }}#server--client-streamstart), [Server Audio Send Constraints]({{ latestSpec.url }}#server-audio-send-constraints).
 
 ## Groups
 
@@ -110,7 +110,7 @@ Every client is in exactly one **group** at all times, even if it is alone in it
 
 When something else takes over a device, say the user switches the TV to HDMI, the client either leaves the group (if Sendspin could still take it back any time) or reports itself unavailable (if it will not yield). The server parks it in its own stopped group and remembers where it came from, but never pulls it back in on its own.
 
-Spec: [`group/update`](/spec/#server--client-groupupdate), [External Source Handling](/spec/#external-source-handling), [Switch command cycle](/spec/#switch-command-cycle).
+Spec: [`group/update`]({{ latestSpec.url }}#server--client-groupupdate), [External Source Handling]({{ latestSpec.url }}#external-source-handling), [Switch command cycle]({{ latestSpec.url }}#switch-command-cycle).
 
 ## Versioning and evolution
 
@@ -118,7 +118,7 @@ Roles are versioned (`player@v1`) and evolve independently of the protocol as a 
 
 You can add your own roles under a `_vendorname_` prefix for features specific to your products, and the project uses the same mechanism to try out draft roles before they enter the specification.
 
-Spec: [Role Versioning](/spec/#role-versioning), [Protocol evolution](/spec/#protocol-evolution), [Application-Specific Roles](/spec/#application-specific-roles).
+Spec: [Role Versioning]({{ latestSpec.url }}#role-versioning), [Protocol evolution]({{ latestSpec.url }}#protocol-evolution), [Application-Specific Roles]({{ latestSpec.url }}#application-specific-roles).
 
 ## Glossary
 
