@@ -33,11 +33,15 @@ Spec: [pair-method descriptor](/spec/#client--server-clienthello-pair-method-des
 
 ### Entering a code
 
-Show one slot per digit, grouped the way the device groups them: `123-456` for a dynamic code, `1234-5678` for a static one. The grouping makes the expected length obvious; strip hyphens and spaces from whatever is typed or pasted. For a device that speaks its code, add a step before you start the attempt: "Press continue and the speaker will read out a six-digit code." The device speaks the code as soon as the first round begins, and an operator who was still looking at the phone has to ask for another round, of which the device allows at most twenty before it insists on a button press.
+Show one slot per digit, grouped the way the device groups them: `123-456` for a dynamic code, `1234-5678` for a static one. The grouping makes the expected length obvious; strip hyphens and spaces from whatever is typed or pasted.
+
+For every dynamic attempt, tell the operator to trigger pairing on the device before reading the code, and that a code the device shows or speaks without that is not to be trusted. The specification requires this. You cannot tell whether the client you are talking to is the device the operator is looking at: a man in the middle can pose as the device and make the real one show the attacker's code as artwork or play it as audio. A device that speaks its code does so as soon as the first round begins: right after the operator's gesture, or right after you start the attempt when the device already has a window open. Tell the operator to listen for a six-digit code before either happens. An operator who misses it hears it again only in a new round, after entering a wrong code, or in a new attempt, and the device allows at most twenty rounds per pairing window.
 
 After a wrong dynamic code, the device asks for another round and shows or speaks the same code again. After a wrong static code, the attempt fails and you start a new one, within the five the device's pairing window allows. Say "that code did not match" and put the cursor back in the first slot. While the device holds an attempt back, it sends `client/pair-pending`, sometimes with a `message` such as "Press the pairing button on the back". Show that message verbatim, as plain text attributed to the device, never as markup or a link, because it comes from a peer you have not authenticated yet. Apply your own timeout while you wait; a device that never comes back must not leave a spinner forever. A cancel button sends `pair/abort` with reason `user_cancelled`, followed by an activation that leaves pairing, so the device can show why the attempt ended.
 
-Spec: [Pairing Code Presentation](/spec/#pairing-code-presentation), [Rounds](/spec/#rounds), [Pairing Window](/spec/#pairing-window), [`client/pair-pending`](/spec/#client--server-clientpair-pending), [`pair/abort`](/spec/#client--server-pairabort), [Entering and leaving pairing](/spec/#entering-and-leaving-pairing).
+Cancelling or failing an attempt does not close the device's pairing window. A device that offers the dynamic code keeps its speaker and display held until its pairing window expires, usually about five minutes after the gesture, or the operator cancels pairing on the device. Say so after a cancel or a failure on such a device, for example "If the speaker stays quiet, it is still in pairing mode. It plays again by itself when pairing mode ends.", so the silence does not look like a fault. While the window is open and not exhausted, a new attempt needs no new gesture, so "Try again" can start one straight away. If the device answers with `client/pair-pending` instead, show its message as above.
+
+Spec: [Pairing Code Presentation](/spec/#pairing-code-presentation), [Dynamic Pairing Code Flow](/spec/#dynamic-pairing-code-flow), [Rounds](/spec/#rounds), [Pairing Window](/spec/#pairing-window), [`client/pair-pending`](/spec/#client--server-clientpair-pending), [`pair/abort`](/spec/#client--server-pairabort), [Entering and leaving pairing](/spec/#entering-and-leaving-pairing).
 
 <div class="callout callout--example">
 <p class="callout__title">Music Assistant does it like this</p>
@@ -102,7 +106,7 @@ Spec: [External Source Handling](/spec/#external-source-handling).
 - Unknown device: discovered, neither paired nor approved, with approve and pair actions.
 - Approved device: plays for you unpaired, with pair as an upgrade and revoke available.
 - Paired device: with unpair available.
-- Pairing in progress: code entry; waiting for the device; wrong code, try again; device holding back, with its message shown.
+- Pairing in progress: trigger pairing on the device first; code entry; waiting for the device; wrong code, try again; device holding back, with its message shown; after a cancel or a failure, a device that offers the dynamic code may stay quiet in pairing mode until its window times out or is cancelled on the device.
 - Credential mismatch: warning and re-pair action.
 - Playing from another server.
 - In use elsewhere (unavailable), parked in its own group.
