@@ -1,7 +1,7 @@
 ---
 title: Building a client step by step
 nav_title: Client step by step
-description: The work of building a Sendspin client in the order you will do it; SDK choice, identity, the hello message, clock convergence, timing parameters, output delay, sync, volume, yielding, disconnecting, and a pre-ship checklist.
+description: The work of building a Sendspin client in the order you will do it; SDK choice, identity, the hello message, clock sync, timing parameters, output delay, sync, volume, yielding, disconnecting, and a pre-ship checklist.
 order: 20
 ---
 
@@ -46,17 +46,21 @@ Spec: [Identities](/spec/#identities), [Pairing Records](/spec/#pairing-records)
 
 Spec: [`client/hello`](/spec/#client--server-clienthello), [player@v1 support object](/spec/#client--server-clienthello-playerv1-support-object).
 
-## 5. Let the clock converge before you say you are available
+## 5. Sync the clock before your first state report
 
-Run the time filter from the moment the connection is up. The [reference implementation](https://github.com/Sendspin/time-filter) is a Kalman filter you can use as is, and a burst of about eight time exchanges every ten seconds is the known-good baseline. Do not report `available: true` until the filter has converged; a player that starts early plays out of sync and then corrects audibly. sendspin-cpp runs the filter for you.
+Run the time filter from the moment the connection is up. Send time exchanges in bursts, each after the reply to the previous one, with bursts starting at most ten seconds apart. A burst is valid when it has at least eight exchanges and no reply timed out. Feed the filter only from valid bursts, and from each only the exchange with the lowest `max_error` above 0. The specification gives the filter's algorithm and parameters, and the [reference implementation](https://github.com/Sendspin/time-filter) is a C++ version you can use as is. Take the receive time of a `server/time` reply, and of every audio chunk, as close as you can to when its last byte reaches the transport, and never later than when your WebSocket library hands you the WebSocket message that carries that byte, so before you decrypt it. sendspin-cpp runs the filter for you.
 
-Spec: [Clock Synchronization](/spec/#clock-synchronization).
+A player or source holds back its first `client/state` until its first valid burst has gone into the filter. `available` says nothing about the clock: report `available: false` only while another system holds the device and you will not yield (see step 10). If that is already true when you connect, say so in the first `client/state`.
+
+Spec: [Clock Synchronization](/spec/#clock-synchronization), [Time filter](/spec/#time-filter), [Receive timestamps](/spec/#receive-timestamps), [`client/state`](/spec/#client--server-clientstate), [External Source Handling](/spec/#external-source-handling).
 
 ## 6. Report timing parameters honestly
 
-Two numbers in your player state tell the server how far ahead to send. `required_lead_time_ms` is measured from the start trigger to the first chunk you can play in full; it is often lower for a `stream/clear` on a warm pipeline than for a cold `stream/start`, and you may lower it while a stream runs. `min_buffer_ms` comes from the upper tail, around the 95th percentile, of the arrival-delay distribution, measured over a window long enough to include interference, and debounced so it does not jump on every blip. Report the lowest values that reliably avoid underruns. Padding these numbers adds latency for every listener, which is especially noticeable with live sources such as a turntable or a TV.
+Two numbers in your player state tell the server how far ahead to send. `required_lead_time_ms` is measured from the start trigger to the first chunk you can play in full; it is often lower for a seek or track jump on a warm pipeline than for a cold `stream/start`, and you may lower it while a stream runs and raise it again before the next one. While a stream runs, keep it at least the most audio your audio backend (a driver or hardware buffer) can hold that still plays after a clear. `min_buffer_ms` comes from the upper tail, around the 95th percentile, of the arrival-delay distribution, measured over a window long enough to include interference, and debounced so it does not jump on every blip. Report the lowest values that reliably avoid underruns. Padding these numbers adds latency for every listener, which is especially noticeable with live sources such as a turntable or a TV.
 
-Spec: [`client/state` player object](/spec/#client--server-clientstate-player-object), [Server Audio Send Constraints](/spec/#server-audio-send-constraints).
+A `stream/clear` with `from_timestamp` replaces only the audio from that time on, for example to mix in an announcement. Discard the buffered chunks at or after that time and keep playing the earlier ones without a break. Audio already in your backend that you cannot discard still plays, so drop the new chunks' audio up to where it ends. The first new chunk can start earlier than chunks you received before the clear.
+
+Spec: [`client/state` player object](/spec/#client--server-clientstate-player-object), [Server Audio Send Constraints](/spec/#server-audio-send-constraints), [`stream/clear`](/spec/#server--client-streamclear), [`stream/clear` player](/spec/#server--client-streamclear-player).
 
 ## 7. Set the static output delay
 
@@ -66,7 +70,9 @@ Spec: [`client/state` player object](/spec/#client--server-clientstate-player-ob
 
 ## 8. Stay in sync
 
-Measure the error at the output against the time filter's prediction, not against arrival time. Corrections must be inaudible, playback speed must stay within ±0.5%, the error must stay within ±1 ms and you should aim for ±0.5 ms. Drop chunks that are already late. Snap to position in one shot on startup and after an underrun instead of sliding in. The specification describes a sample drop and insert strategy that needs no interpolation and suits small CPUs; ASRC is the higher-quality alternative when you have the cycles.
+Measure the error at the output against the time filter's prediction, not against arrival time. Playback is in steady state from ten seconds after the last disturbance: a new connection, a stream that starts from an empty buffer, a seek or track jump (a `stream/clear` without `from_timestamp`), an underrun, a change of output delay, a change of output device or its latency, or a filter update that moves the error outside ±1 ms. In steady state, corrections must be inaudible and the error must stay within ±1 ms, and you should aim for ±0.5 ms.
+
+Gradual corrections must keep playback speed within ±0.5%. Drop chunks that are already late. When the error leaves ±1 ms during playback and the speed cap can bring it back within ten seconds, which covers errors up to about 50 ms, correct it gradually. Snap to position in one shot on startup, after a seek or an underrun, and when the error is too large to correct gradually. The specification describes a sample drop and insert strategy that needs no interpolation and suits small CPUs; ASRC is the higher-quality alternative when you have the cycles.
 
 <div class="callout callout--tip">
 <p class="callout__title">Chunks that are partly late</p>
@@ -113,7 +119,7 @@ Spec: [Definitions](/spec/#definitions).
 
 - Identity survives a reboot and a power loss.
 - Pairing records survive a reboot.
-- The player converges before it reports available.
+- The player sends no `client/state` before its first valid time burst.
 - No audible warble at startup or after a seek.
 - Stays within ±1 ms of a reference player (sendspin-cpp-cli) over an hour.
 - Survives a server restart and a network drop, and comes back without help.

@@ -92,7 +92,7 @@ Spec: [Pairing](/spec/#pairing), [Unpaired Access](/spec/#unpaired-access).
 
 Every audio chunk carries the server-clock time at which it must come out of the speaker. Clients keep a continuous estimate of the server clock by exchanging small time messages and feeding the results into the **time filter**, a two-dimensional Kalman filter that tracks offset and drift. The filter is mandatory and there is a [reference implementation](https://github.com/Sendspin/time-filter) you can use as is.
 
-Because every client translates the same server timestamps to its own clock, a dozen speakers of different makes play the same sample within a fraction of a millisecond of each other. A player reports itself as available only once its filter has converged. It then measures the error at the output, corrects it inaudibly, and drops audio that arrives too late.
+Because every client translates the same server timestamps to its own clock, a dozen speakers of different makes play the same sample within a fraction of a millisecond of each other. A player sends its first state report only once its filter has a measurement. It then measures the error at the output, corrects it inaudibly, and drops audio that arrives too late.
 
 Spec: [Clock Synchronization](/spec/#clock-synchronization), [Playback Synchronization](/spec/#playback-synchronization).
 
