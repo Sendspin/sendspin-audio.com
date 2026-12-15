@@ -60,7 +60,7 @@ Both sides announce themselves with mDNS. In the recommended setup the **server 
 
 Server-initiated connections are the only mode with defined behaviour when there is more than one server on the network. A client can be connected to several servers at once but takes playback from one at a time. A server that is playing outranks one that only wants to be connected, a pairing attempt is never interrupted, and the client remembers the server it last played from. Two servers in one home, say Music Assistant and a phone app, therefore cooperate without any configuration.
 
-The WebSocket itself is plain `ws://`. All confidentiality comes from the layer inside it.
+A WebSocket to an address found through mDNS is plain `ws://`. All confidentiality comes from the layer inside it.
 
 Spec: [Establishing a Connection](/spec/#establishing-a-connection), [Multiple servers](/spec/#multiple-servers-server-initiated).
 

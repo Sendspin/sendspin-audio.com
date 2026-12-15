@@ -13,7 +13,7 @@ If you work in Python, start from [aiosendspin](https://github.com/Sendspin/aios
 
 ## 2. Discovery
 
-Browse for `_sendspin._tcp` and connect to every client you find. That is the server-initiated mode, the one with defined behavior when there is more than one server. Also advertise `_sendspin-server._tcp` yourself, on port 8927 with the `path` TXT record, so client-initiated devices, scripts and test tools can reach you. Servers support both; it is clients that pick one.
+Browse for `_sendspin._tcp` and connect to each client you find. That is the server-initiated mode, the one with defined behavior when there is more than one server. Skip loopback and unspecified addresses, and any `path` that does not start with `/`. Also advertise `_sendspin-server._tcp` yourself, on port 8927 with the `path` TXT record, so client-initiated devices, scripts and test tools can reach you. Servers support both; it is clients that pick one.
 
 The TXT `name` is a discovery-time hint, so you do not need a connection just to read a name. Connecting is fine anyway: the hello exchange completes before the client decides whether to admit you, and a connection with empty activities does not disturb a client that is playing from another server.
 
