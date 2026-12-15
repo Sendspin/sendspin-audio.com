@@ -15,7 +15,7 @@ Every Sendspin connection is encrypted. There is no plaintext mode and no downgr
 
 Pairing authenticates the peer at the other end of the encrypted connection.
 
-Spec: [Encryption](/spec/#encryption), [Pattern](/spec/#pattern).
+Spec: [Encryption]({{ latestSpec.url }}#encryption), [Pattern]({{ latestSpec.url }}#pattern).
 
 ## The pieces
 
@@ -33,7 +33,7 @@ Spec: [Encryption](/spec/#encryption), [Pattern](/spec/#pattern).
 
 **The prologue** mixes the cleartext opening messages into the handshake, so tampering with them breaks it. **Re-handshake** reruns the pattern inside a live connection with a different PSK, which promotes a session from unpaired to paired without dropping the stream.
 
-Spec: [Cipher Suites](/spec/#cipher-suites), [Identities](/spec/#identities), [Pre-Shared Key](/spec/#pre-shared-key), [Prologue](/spec/#prologue), [Re-handshake](/spec/#re-handshake).
+Spec: [Cipher Suites]({{ latestSpec.url }}#cipher-suites), [Identities]({{ latestSpec.url }}#identities), [Pre-Shared Key]({{ latestSpec.url }}#pre-shared-key), [Prologue]({{ latestSpec.url }}#prologue), [Re-handshake]({{ latestSpec.url }}#re-handshake).
 
 ## Three ways to pair
 
@@ -43,7 +43,7 @@ Spec: [Cipher Suites](/spec/#cipher-suites), [Identities](/spec/#identities), [P
 
 **Static pairing code.** The same PAKE, but the eight-digit code is fixed and printed on the device, so anyone who learns it can pair. Two things bound the exposure: an attempt needs an operator gesture on the device that opens a pairing window, and the window closes after five failed attempts. It exists for devices with no display or speaker; a device that has one should use the dynamic code.
 
-Spec: [Methods](/spec/#methods), [Pairing PSK Flow](/spec/#pairing-psk-flow), [Dynamic Pairing Code Flow](/spec/#dynamic-pairing-code-flow), [Static Pairing Code Flow](/spec/#static-pairing-code-flow), [PAKE](/spec/#pake), [Wrapping](/spec/#wrapping).
+Spec: [Methods]({{ latestSpec.url }}#methods), [Pairing PSK Flow]({{ latestSpec.url }}#pairing-psk-flow), [Dynamic Pairing Code Flow]({{ latestSpec.url }}#dynamic-pairing-code-flow), [Static Pairing Code Flow]({{ latestSpec.url }}#static-pairing-code-flow), [PAKE]({{ latestSpec.url }}#pake), [Wrapping]({{ latestSpec.url }}#wrapping).
 
 ## Unpaired access and its risk
 
@@ -51,7 +51,7 @@ A Sentinel session is encrypted, but neither side knows to whom. Someone on the 
 
 An attacker in the middle of an unpaired source session can hear the captured audio. The source role therefore needs explicit operator approval, never approval implied by pressing play, and a device with a microphone or any other privacy-sensitive input keeps it closed to unpaired servers: it ships with unpaired access off, or offers the source role only on a paired session. After pairing, the server can authenticate the device.
 
-Spec: [Unpaired Access](/spec/#unpaired-access), [Source messages](/spec/#source-messages).
+Spec: [Unpaired Access]({{ latestSpec.url }}#unpaired-access), [Source messages]({{ latestSpec.url }}#source-messages).
 
 ## The life of a trust relationship
 
@@ -69,7 +69,7 @@ flowchart TD
 
 When a server references a record the client no longer holds, the client completes the handshake with the Sentinel key instead of failing, and the server learns, authenticated by the client's static key, that its credential was not usable. Neither side deletes anything on that signal alone. The server does not play on the device while its record exists; it surfaces the problem and offers re-pairing. A server that quietly fell back to unpaired playback would let an attacker downgrade a paired device by making it forget.
 
-Spec: [Sentinel Fallback](/spec/#sentinel-fallback), [Pairing Records](/spec/#pairing-records).
+Spec: [Sentinel Fallback]({{ latestSpec.url }}#sentinel-fallback), [Pairing Records]({{ latestSpec.url }}#pairing-records).
 
 ## What to keep, and what losing it costs
 
@@ -79,7 +79,7 @@ On the **server**: the identity keypair, the pairing records and the approvals. 
 
 The identity private key, the pairing PSK, the static pairing code and the long-term PSK of every pairing record are secrets. Keep them in the platform's key store or encrypted storage where it has one, and out of logs and diagnostic exports.
 
-Spec: [Identities](/spec/#identities), [Pairing Records](/spec/#pairing-records), [Definitions](/spec/#definitions).
+Spec: [Identities]({{ latestSpec.url }}#identities), [Pairing Records]({{ latestSpec.url }}#pairing-records), [Definitions]({{ latestSpec.url }}#definitions).
 
 ## Brute force and cooldowns
 
@@ -87,7 +87,7 @@ The dynamic code has a million values and is fresh per attempt; a guess is a rou
 
 Add a cooldown between failed rounds because the limits depend on a deliberate operator gesture. If the counter resets on reboot, an attacker who controls the speaker's smart plug could repeatedly reset it and continue guessing. A pairing record obtained this way remains indistinguishable from a legitimate one after a firmware update adds a privacy-sensitive role. Add a cooldown that starts at a few seconds and doubles per failed round to slow repeated guesses.
 
-Spec: [Rounds](/spec/#rounds), [Pairing Window](/spec/#pairing-window).
+Spec: [Rounds]({{ latestSpec.url }}#rounds), [Pairing Window]({{ latestSpec.url }}#pairing-window).
 
 ## Text and messages from a peer
 
@@ -95,7 +95,7 @@ Escape every string a peer sent before you log it or print it. A name, a metadat
 
 Refuse a message over the limit before you buffer it in full: set your WebSocket library's maximum message size where it has one, or count the bytes as they arrive. The limit is 16384 bytes until the handshake completes and 65535 bytes after it. Limit the buffer in which you reassemble a fragmented Sendspin message too. A server still sends `server/error` with reason `malformed` before it closes on an oversized `client/init`.
 
-Spec: [Plain text](/spec/#definitions), [`server/error`](/spec/#server--client-servererror), [Communication](/spec/#communication), [Fragmentation](/spec/#fragmentation).
+Spec: [Plain text]({{ latestSpec.url }}#definitions), [`server/error`]({{ latestSpec.url }}#server--client-servererror), [Communication]({{ latestSpec.url }}#communication), [Fragmentation]({{ latestSpec.url }}#fragmentation).
 
 ## If you write the cryptography yourself
 
@@ -105,7 +105,7 @@ The SDKs implement the handshake and the pairing code math. An implementation th
 - Clear bit 255, the most significant bit of the last byte, in every received value you pass to the X25519 function, a public key or a CPace share, as [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748#section-5) requires. Clear it in the copy you compute with, not in the bytes you hash.
 - Use constant-time arithmetic wherever you compute with or compare the pairing code, such as in CPace, so the time a computation takes reveals nothing about the code.
 
-Spec: [Encryption](/spec/#encryption), [PAKE](/spec/#pake).
+Spec: [Encryption]({{ latestSpec.url }}#encryption), [PAKE]({{ latestSpec.url }}#pake).
 
 ## For the compliance file
 
@@ -115,4 +115,4 @@ A device can go further and keep Sendspin disabled until a per-device credential
 
 ## Where to look next
 
-The recorded pairing and onboarding flows live in [What users expect from a server](/build/guide/server/ux/). The device-side choices, which methods to offer and how to show a code, are in [client pairing](/build/guide/client/pairing/). The normative text for everything above starts at [Pairing](/spec/#pairing) in the specification.
+The recorded pairing and onboarding flows live in [What users expect from a server](/build/guide/server/ux/). The device-side choices, which methods to offer and how to show a code, are in [client pairing](/build/guide/client/pairing/). The normative text for everything above starts at [Pairing]({{ latestSpec.url }}#pairing) in the specification.

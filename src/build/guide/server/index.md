@@ -9,7 +9,7 @@ A server discovers clients, encodes a stream per client, keeps them on one timel
 
 ## 1. Choose your base
 
-If you work in Python, start from [aiosendspin](https://github.com/Sendspin/aiosendspin), the Apache 2.0 server that runs inside Music Assistant. It handles the handshake, the per-client encoders, send-ahead and pairing. You implement the queue, user interface and group policy. In C++, [sendspin-server-cpp](https://github.com/Sendspin/sendspin-server-cpp) is in early development; pin a commit if you build on it. In any other language, implement from the [specification](/spec/) and run the [conformance suite](/build/guide/testing/) from the first day. Whatever you build, keep a Music Assistant instance next to it as the reference to compare behavior with.
+If you work in Python, start from [aiosendspin](https://github.com/Sendspin/aiosendspin), the Apache 2.0 server that runs inside Music Assistant. It handles the handshake, the per-client encoders, send-ahead and pairing. You implement the queue, user interface and group policy. In C++, [sendspin-server-cpp](https://github.com/Sendspin/sendspin-server-cpp) is in early development; pin a commit if you build on it. In any other language, implement from the [specification]({{ latestSpec.url }}) and run the [conformance suite](/build/guide/testing/) from the first day. Whatever you build, keep a Music Assistant instance next to it as the reference to compare behavior with.
 
 ## 2. Discovery
 
@@ -19,7 +19,7 @@ The TXT `name` is a discovery-time hint, so you do not need a connection just to
 
 Know a client by the `client_id` its handshake proves, not by its service name or address, since any device on the network can advertise either. When an mDNS response gives a new address for a client you know, connect to it, but keep the old address on record until a peer at the new one completes the handshake as that `client_id`. When the client's service is removed, stop retrying as the specification asks, but keep the client, its approval and its pairing record.
 
-Spec: [Server Initiated Connections](/spec/#server-initiated-connections), [Client Initiated Connections](/spec/#client-initiated-connections), [`client/goodbye`](/spec/#client--server-clientgoodbye).
+Spec: [Server Initiated Connections]({{ latestSpec.url }}#server-initiated-connections), [Client Initiated Connections]({{ latestSpec.url }}#client-initiated-connections), [`client/goodbye`]({{ latestSpec.url }}#client--server-clientgoodbye).
 
 ## 3. Identity
 
@@ -27,7 +27,7 @@ Generate the server keypair once, from a CSPRNG. The public key is your `server_
 
 The session keys of a connection are separate from this identity key. Rotate them on a long-running connection by re-handshaking with its current PSK, once per week. The specification asks servers to rotate, and forbids a re-handshake made only to rotate keys more often than once per 24 hours unless the operator asks for it. Rotate while the connection carries no stream if you can, and during a stream otherwise. While the re-handshake runs you hold back new application messages, audio chunks and `server/time` included, for about one round trip plus the key computation, and players keep playing from their buffer.
 
-Spec: [Identities](/spec/#identities), [Re-handshake](/spec/#re-handshake).
+Spec: [Identities]({{ latestSpec.url }}#identities), [Re-handshake]({{ latestSpec.url }}#re-handshake).
 
 ## 4. Hello and activation
 
@@ -35,7 +35,7 @@ After the handshake, send `server/hello` with your name and the operator's `lang
 
 Then declare your purpose with `server/activate`: `playback` only when you will play on this client or stream from its source, `pairing` while a pairing attempt runs, and nothing otherwise. Drop an activity as soon as its purpose ends. Clients arbitrate between servers on the highest activity declared, so a `playback` that lingers after the music stopped blocks the next server from using that device.
 
-Spec: [`server/hello`](/spec/#server--client-serverhello), [`client/hello`](/spec/#client--server-clienthello), [`server/activate`](/spec/#server--client-serveractivate), [Detecting Outdated Servers](/spec/#detecting-outdated-servers).
+Spec: [`server/hello`]({{ latestSpec.url }}#server--client-serverhello), [`client/hello`]({{ latestSpec.url }}#client--server-clienthello), [`server/activate`]({{ latestSpec.url }}#server--client-serveractivate), [Detecting Outdated Servers]({{ latestSpec.url }}#detecting-outdated-servers).
 
 ## 5. Formats and encoding
 
@@ -43,7 +43,7 @@ You must be able to serve FLAC and PCM. Opus is optional and covered by third-pa
 
 Treat the whole queue as one continuous stream per client. Track changes do not end the stream, which is what makes gapless playback and crossfades possible. A seek or a jump to another track is a `stream/clear`, never a `stream/end`.
 
-Spec: [player support object](/spec/#client--server-clienthello-playerv1-support-object), [`stream/start`](/spec/#server--client-streamstart), [`stream/clear`](/spec/#server--client-streamclear), [`stream/end`](/spec/#server--client-streamend).
+Spec: [player support object]({{ latestSpec.url }}#client--server-clienthello-playerv1-support-object), [`stream/start`]({{ latestSpec.url }}#server--client-streamstart), [`stream/clear`]({{ latestSpec.url }}#server--client-streamclear), [`stream/end`]({{ latestSpec.url }}#server--client-streamend).
 
 ## 6. Timing and buffers
 
@@ -51,7 +51,7 @@ Every chunk carries the server time at which it plays. After a `stream/start` fr
 
 For buffered content, fill each player toward its `buffer_capacity`; the accounting counts header plus payload of every chunk until its completion time has passed. Debounce the timing updates clients send so one noisy device does not reschedule the group every few seconds. A late joiner gets future timestamps only, so it buffers and comes in on the beat. Take `server_transmitted` and `send_ahead` as late as you can, right before encryption; a timestamp taken when the chunk was queued distorts the client's delay measurements.
 
-Spec: [Server Audio Send Constraints](/spec/#server-audio-send-constraints), [Player Buffer Accounting](/spec/#player-buffer-accounting), [Transmit timestamps](/spec/#transmit-timestamps).
+Spec: [Server Audio Send Constraints]({{ latestSpec.url }}#server-audio-send-constraints), [Player Buffer Accounting]({{ latestSpec.url }}#player-buffer-accounting), [Transmit timestamps]({{ latestSpec.url }}#transmit-timestamps).
 
 ## 7. Metadata, artwork and color
 
@@ -66,13 +66,13 @@ Music Assistant sends the next track's metadata, artwork and colors when it queu
 
 </div>
 
-Spec: [`server/state`](/spec/#server--client-serverstate), [Scheduled metadata updates](/spec/#scheduled-metadata-updates), [Server rules for scheduled artwork](/spec/#server-rules-for-scheduled-artwork), [Scheduled color updates](/spec/#scheduled-color-updates).
+Spec: [`server/state`]({{ latestSpec.url }}#server--client-serverstate), [Scheduled metadata updates]({{ latestSpec.url }}#scheduled-metadata-updates), [Server rules for scheduled artwork]({{ latestSpec.url }}#server-rules-for-scheduled-artwork), [Scheduled color updates]({{ latestSpec.url }}#scheduled-color-updates).
 
 ## 8. Controller semantics
 
 A `play` with nothing queued resumes what the group last played, and that history survives a restart of your server; a single button on a wall panel depends on it. For group volume, compute the delta from the current average, apply it to every player that supports volume, clamp, redistribute what clamping lost among the rest, and then send one command per player. A player that reports a volume but does not list the `volume` command has a knob; show its level read-only. `switch` cycles the client through playing multi-client groups, then players playing alone, then its own solo group, with its previous group first if it was parked there.
 
-Spec: [Command behaviour](/spec/#command-behaviour), [Switch command cycle](/spec/#switch-command-cycle), [controller state object](/spec/#server--client-serverstate-controller-object).
+Spec: [Command behaviour]({{ latestSpec.url }}#command-behaviour), [Switch command cycle]({{ latestSpec.url }}#switch-command-cycle), [controller state object]({{ latestSpec.url }}#server--client-serverstate-controller-object).
 
 ## 9. Sources
 
@@ -91,25 +91,25 @@ Music Assistant starts the room two seconds after an approved input's signal cha
 
 </div>
 
-Spec: [Source messages](/spec/#source-messages), [Source command semantics](/spec/#source-command-semantics), [Default streaming behavior](/spec/#default-streaming-behavior), [source audio chunks](/spec/#client--server-source-audio-chunks-binary).
+Spec: [Source messages]({{ latestSpec.url }}#source-messages), [Source command semantics]({{ latestSpec.url }}#source-command-semantics), [Default streaming behavior]({{ latestSpec.url }}#default-streaming-behavior), [source audio chunks]({{ latestSpec.url }}#client--server-source-audio-chunks-binary).
 
 ## 10. Availability and groups
 
 When a client reports `available: false` or sends `client/leave`, remember its group as the previous group, move it to a stopped solo group of its own, end its streams and tell it with `group/update`. When it comes back, leave it there: it rejoins only through an explicit `switch` or an action in your interface. Messages cross on the way: the client keeps processing your stream messages while unavailable, so send the `stream/end` and let state settle.
 
-Spec: [External Source Handling](/spec/#external-source-handling).
+Spec: [External Source Handling]({{ latestSpec.url }}#external-source-handling).
 
 ## 11. Reconnection
 
 Follow the goodbye reasons. Reconnect on `restart`, and after a silent drop of a connection whose activities were empty or included `playback`, since that most likely was a restart too. Do not reconnect on `another_server`, `user_request`, `shutdown`, `unpaired` or `pairing_required`; retry later on `concurrent_attempt`. Back off exponentially when the Noise handshake fails repeatedly. Show a client that left for another server as available, and reconnect when the operator requests it or the next play command needs it.
 
-Spec: [`client/goodbye`](/spec/#client--server-clientgoodbye), [Failure Handling](/spec/#failure-handling).
+Spec: [`client/goodbye`]({{ latestSpec.url }}#client--server-clientgoodbye), [Failure Handling]({{ latestSpec.url }}#failure-handling).
 
 ## 12. Multi-server etiquette
 
 Several servers in one home is the normal case. You will lose clients to the others and get them back. Never fight over one: when a client says `another_server`, stop; when it says `concurrent_attempt`, wait. Keep your activities empty while you have nothing to do, so the server that does have something to do wins the device. A client remembers which server last played on it and prefers that one among idle connections.
 
-Spec: [Multiple servers](/spec/#multiple-servers-server-initiated).
+Spec: [Multiple servers]({{ latestSpec.url }}#multiple-servers-server-initiated).
 
 ## 13. Before you ship
 

@@ -43,7 +43,7 @@ The pull request template has one checkbox: accepting the [Contributor License A
 
 The project accepts changes that have been tried. If you want a new message, field or role, prototype it first, typically in Music Assistant and one client, and bring the experience with you: what you built, what worked and what the specification would need to say. Proposals without an implementation behind them are discussed but rarely merged.
 
-Use [application-specific roles](/spec/#application-specific-roles), which start with an underscore and carry an explicit version. Use `_wip_<role>@v1` for a draft meant to become part of the specification, and `_vendorname_<role>@v1` for something specific to your products. Servers ignore roles they do not implement, so a draft role can ship in a product and be refined in the open.
+Use [application-specific roles]({{ latestSpec.url }}#application-specific-roles), which start with an underscore and carry an explicit version. Use `_wip_<role>@v1` for a draft meant to become part of the specification, and `_vendorname_<role>@v1` for something specific to your products. Servers ignore roles they do not implement, so a draft role can ship in a product and be refined in the open.
 
 Put protocol rules in the specification and implementation advice in this guide. A pull request to the specification that reads like a tutorial will be asked to move here, and a guide chapter that starts to define behavior will be asked to point at the specification instead.
 
@@ -51,7 +51,7 @@ Discussion happens in two places. The `#sendspin-protocol` channel on the [Music
 
 ## Role versioning for implementors
 
-Role versions are how the protocol gains features without breaking what already ships. Follow [Role Versioning](/spec/#role-versioning) and [Protocol evolution](/spec/#protocol-evolution):
+Role versions are how the protocol gains features without breaking what already ships. Follow [Role Versioning]({{ latestSpec.url }}#role-versioning) and [Protocol evolution]({{ latestSpec.url }}#protocol-evolution):
 
 - **A client lists every version it supports**, most preferred first: `["player@v2", "player@v1"]`. The server activates the first one it implements and never a version the client did not list.
 - **A server implements every version of every role** in the specification it claims, and tracks requests for roles or versions it does not know as a sign that it needs updating.
