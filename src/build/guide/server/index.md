@@ -13,17 +13,21 @@ If you work in Python, start from [aiosendspin](https://github.com/Sendspin/aios
 
 ## 2. Discovery
 
-Browse for `_sendspin._tcp` and connect to each client you find. That is the server-initiated mode, the one with defined behavior when there is more than one server. Skip loopback and unspecified addresses, and any `path` that does not start with `/`. Also advertise `_sendspin-server._tcp` yourself, on port 8927 with the `path` TXT record, so client-initiated devices, scripts and test tools can reach you. Servers support both; it is clients that pick one.
+Browse for `_sendspin._tcp` and connect to each client you find. That is the server-initiated mode, the one with defined behavior when there is more than one server. Do not connect to an advertised loopback or unspecified address, also in IPv4-mapped IPv6 form such as `::ffff:127.0.0.1`, or with a `path` that does not start with `/` or starts with `//`. Do not follow an HTTP redirect in answer to the upgrade request: some WebSocket libraries, such as aiohttp, follow one by default. Also advertise `_sendspin-server._tcp` yourself, on port 8927 with the `path` TXT record, so client-initiated devices, scripts and test tools can reach you. Servers support both; it is clients that pick one.
 
 The TXT `name` is a discovery-time hint, so you do not need a connection just to read a name. Connecting is fine anyway: the hello exchange completes before the client decides whether to admit you, and a connection with empty activities does not disturb a client that is playing from another server.
 
-Spec: [Server Initiated Connections](/spec/#server-initiated-connections), [Client Initiated Connections](/spec/#client-initiated-connections).
+Know a client by the `client_id` its handshake proves, not by its service name or address, since any device on the network can advertise either. When an mDNS response gives a new address for a client you know, connect to it, but keep the old address on record until a peer at the new one completes the handshake as that `client_id`. When the client's service is removed, stop retrying as the specification asks, but keep the client, its approval and its pairing record.
+
+Spec: [Server Initiated Connections](/spec/#server-initiated-connections), [Client Initiated Connections](/spec/#client-initiated-connections), [`client/goodbye`](/spec/#client--server-clientgoodbye).
 
 ## 3. Identity
 
-Generate the server keypair once, from a CSPRNG. The public key is your `server_id`: it is how every client recognizes you and the name its pairing records are filed under. A new key is a new server. No paired device will recognize it, and the operator has to pair everything again. Put the private key in the backup and restore set, and carry it along when the server moves to new hardware.
+Generate the server keypair once, from a CSPRNG. The public key is your `server_id`: it is how every client recognizes you and the name its pairing records are filed under. A new key is a new server. No paired device will recognize it, and the operator has to pair everything again. Put the private key in the backup and restore set, and carry it along when the server moves to new hardware. The [trust model](/build/guide/pairing-and-encryption/#what-to-keep-and-what-losing-it-costs) says how to store it.
 
-Spec: [Identities](/spec/#identities).
+The session keys of a connection are separate from this identity key. Rotate them on a long-running connection by re-handshaking with its current PSK, once per week. The specification asks servers to rotate, and forbids a re-handshake made only to rotate keys more often than once per 24 hours unless the operator asks for it. Rotate while the connection carries no stream if you can, and during a stream otherwise. While the re-handshake runs you hold back new application messages, audio chunks and `server/time` included, for about one round trip plus the key computation, and players keep playing from their buffer.
+
+Spec: [Identities](/spec/#identities), [Re-handshake](/spec/#re-handshake).
 
 ## 4. Hello and activation
 
