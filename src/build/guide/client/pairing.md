@@ -22,13 +22,13 @@ You offer exactly one code-based method, chosen by where the device can show or 
 
 Never list both code methods. The server would have to ask the operator which one to use, and the operator has no way to know. A vendor app counts as a display: the device generates the code as usual and the app shows it, which also covers devices that gained Sendspin in a firmware update and have no code on their label. Either method needs a gesture on the device that opens a [pairing window](#the-pairing-window), so plan a button, a touch control or a setting in your own app that no server can drive.
 
-Spec: [Methods](/spec/#methods), [pair-method descriptor](/spec/#client--server-clienthello-pair-method-descriptor).
+Spec: [Methods]({{ latestSpec.url }}#methods), [pair-method descriptor]({{ latestSpec.url }}#client--server-clienthello-pair-method-descriptor).
 
 ## The pairing PSK is for automation
 
 Every client also implements the pairing PSK method for automated pairing between systems: Home Assistant handing an ESPHome device's secret to Music Assistant so the device shows up already paired, a vendor cloud or app provisioning a server it manages, one server enrolling devices on behalf of another. The device exposes the secret as a pairing token (text or QR, starting with `SP:`) to the system that is allowed to read it; the user never types it. Treat the token like a Wi-Fi password: available to the owner's own platform, never printed where a visitor can photograph it.
 
-Spec: [Pairing PSK Flow](/spec/#pairing-psk-flow), [Pairing Token](/spec/#pairing-token).
+Spec: [Pairing PSK Flow]({{ latestSpec.url }}#pairing-psk-flow), [Pairing Token]({{ latestSpec.url }}#pairing-token).
 
 ## Showing and speaking the code
 
@@ -36,25 +36,25 @@ A dynamic code is six digits, presented as `123-456`. A static code is eight, pr
 
 A speaking device bundles its own digit audio. The project does not ship or host voice packs today, though it may host packs if there is demand. Pick the language from the `languages` hint in `server/hello` using RFC 4647 lookup, and fall back to your own default when nothing matches. Leave a short gap between digits and a longer one between the two groups of three. The code does not change between rounds, so speak it again at the start of every round; the operator may have missed it the first time.
 
-Spec: [Pairing Code Presentation](/spec/#pairing-code-presentation), [Pairing Token](/spec/#pairing-token), [Dynamic Pairing Code Flow](/spec/#dynamic-pairing-code-flow).
+Spec: [Pairing Code Presentation]({{ latestSpec.url }}#pairing-code-presentation), [Pairing Token]({{ latestSpec.url }}#pairing-token), [Dynamic Pairing Code Flow]({{ latestSpec.url }}#dynamic-pairing-code-flow).
 
 ## Unpaired access is your default to choose
 
 Whether the device ships with unpaired access on is the manufacturer's call. Speakers usually ship with it on, because the user expects to pick the device in an app and hear music. Microphones and other privacy-sensitive inputs ship with it off. The source role always needs explicit server-side approval, regardless of your setting. Changing the setting is a local action on the device or in your app, never something a server can do. After the user enables it, send `client/goodbye` with reason `restart` on any existing unpaired connection so the next `client/hello` advertises the new value.
 
-Spec: [Unpaired Access](/spec/#unpaired-access).
+Spec: [Unpaired Access]({{ latestSpec.url }}#unpaired-access).
 
 ## Pairing records
 
 Store at least five records, each a long-term PSK with the server's `server_id`. When the sixth pairing arrives, evict the least recently used record that is not backing an open connection. You do not need to notify the evicted server. Its next handshake references a PSK you no longer hold and falls back to the Sentinel key, so the server can offer to pair again.
 
-Spec: [Pairing Records](/spec/#pairing-records), [Sentinel Fallback](/spec/#sentinel-fallback).
+Spec: [Pairing Records]({{ latestSpec.url }}#pairing-records), [Sentinel Fallback]({{ latestSpec.url }}#sentinel-fallback).
 
 ## Pairing runs alongside playback
 
 A pairing `server/activate` does not touch your roles, streams or group. If you offer the dynamic code, hold all server-driven output while a [pairing window](#the-pairing-window) is open or an attempt it gates runs, not only the output that emits the code: mute the speaker, take the artwork, the metadata and the visualizer off the display, stop following the server's light colours, and emit nothing but pairing state. Any server you admit can show an image or play audio, so an attacker who poses as your device to the operator's server could otherwise make your device show the attacker's code as artwork or play it as audio, and the operator would pair with the attacker. You stay `available`, the streams keep running and their timeline is untouched, so discard the audio scheduled during the hold and resume in sync when it ends. Bound every attempt with a timeout of about two minutes from its first message and abort with `attempt_timeout` when it expires.
 
-Spec: [Entering and leaving pairing](/spec/#entering-and-leaving-pairing), [Dynamic Pairing Code Flow](/spec/#dynamic-pairing-code-flow), [Pairing Window](/spec/#pairing-window).
+Spec: [Entering and leaving pairing]({{ latestSpec.url }}#entering-and-leaving-pairing), [Dynamic Pairing Code Flow]({{ latestSpec.url }}#dynamic-pairing-code-flow), [Pairing Window]({{ latestSpec.url }}#pairing-window).
 
 ## The pairing window
 
@@ -73,13 +73,13 @@ Each window allows a fixed number of wrong guesses, and each new gesture allows 
 
 </div>
 
-Spec: [Pairing Window](/spec/#pairing-window), [`client/pair-pending`](/spec/#client--server-clientpair-pending).
+Spec: [Pairing Window]({{ latestSpec.url }}#pairing-window), [`client/pair-pending`]({{ latestSpec.url }}#client--server-clientpair-pending).
 
 ## Rounds and the round limit
 
 In the dynamic flow an attempt runs rounds against the same code until the server's key confirmation verifies. After 20 failed rounds within a window, end the attempt with `pair/abort` reason `pairing_code_mismatch` instead of asking for another round. The window is then exhausted: answer the next pairing `server/activate` with `client/pair-pending` until the operator opens a new window. You may stop earlier. The count belongs to the window, so a new window starts from zero and nothing carries over from one window to the next.
 
-Spec: [Rounds](/spec/#rounds).
+Spec: [Rounds]({{ latestSpec.url }}#rounds).
 
 ## Static code
 
@@ -87,7 +87,7 @@ A static code is a random eight-digit value per device, never a shared default, 
 
 Do not light a permanent "locked" LED when a window is exhausted. Keep showing pairing mode, and let the next gesture open a fresh window.
 
-Spec: [Static Pairing Code Flow](/spec/#static-pairing-code-flow), [Pairing Window](/spec/#pairing-window).
+Spec: [Static Pairing Code Flow]({{ latestSpec.url }}#static-pairing-code-flow), [Pairing Window]({{ latestSpec.url }}#pairing-window).
 
 ## When an attempt ends
 
@@ -95,13 +95,13 @@ A server may abort at any point with `pair/abort` reason `user_cancelled` before
 
 The window outlives the attempt, so after a cancel or a failure a device that offers the dynamic code keeps holding its output until the window expires or the operator cancels it on the device. To an operator who pressed cancel in an app, the speaker simply stays quiet until the window ends. Make it clear the silence is on purpose: keep the pairing indication up and say how to leave, such as "Pairing mode. Hold the button to cancel." on a display, or the same sentence spoken once on a speaker. A shorter window lifetime shortens the silence but leaves the operator less time to start an attempt. When the window has closed and no attempt it gated is still running, return the output to normal use and resume playback in sync.
 
-Spec: [`pair/abort`](/spec/#client--server-pairabort), [Entering and leaving pairing](/spec/#entering-and-leaving-pairing), [Pairing Window](/spec/#pairing-window).
+Spec: [`pair/abort`]({{ latestSpec.url }}#client--server-pairabort), [Entering and leaving pairing]({{ latestSpec.url }}#entering-and-leaving-pairing), [Pairing Window]({{ latestSpec.url }}#pairing-window).
 
 ## Security and regulatory notes
 
-Unpaired and static-code sessions are exposed to a man in the middle during setup only. Once pairing completes, every later connection is authenticated by the long-term PSK and the Noise handshake. The round limit and the gesture gating give a test lab a specification section to point at for ETSI EN 303 645 provision 5.1-5 and EN 18031-1 AUM-6; cite [Rounds](/spec/#rounds) and [Pairing Window](/spec/#pairing-window) in your compliance file.
+Unpaired and static-code sessions are exposed to a man in the middle during setup only. Once pairing completes, every later connection is authenticated by the long-term PSK and the Noise handshake. The round limit and the gesture gating give a test lab a specification section to point at for ETSI EN 303 645 provision 5.1-5 and EN 18031-1 AUM-6; cite [Rounds]({{ latestSpec.url }}#rounds) and [Pairing Window]({{ latestSpec.url }}#pairing-window) in your compliance file.
 
-Spec: [Unpaired Access](/spec/#unpaired-access), [Encryption](/spec/#encryption).
+Spec: [Unpaired Access]({{ latestSpec.url }}#unpaired-access), [Encryption]({{ latestSpec.url }}#encryption).
 
 <div class="callout callout--example">
 <p class="callout__title">sendspin-cpp does it like this</p>

@@ -15,7 +15,7 @@ Every Sendspin connection is encrypted. There is no plaintext mode and no downgr
 
 Pairing authenticates the peer at the other end of the encrypted connection.
 
-Spec: [Encryption](/spec/#encryption), [Pattern](/spec/#pattern).
+Spec: [Encryption]({{ latestSpec.url }}#encryption), [Pattern]({{ latestSpec.url }}#pattern).
 
 ## The pieces
 
@@ -33,7 +33,7 @@ Spec: [Encryption](/spec/#encryption), [Pattern](/spec/#pattern).
 
 **The prologue** mixes the cleartext opening messages into the handshake, so tampering with them breaks it. **Re-handshake** reruns the pattern inside a live connection with a different PSK, which promotes a session from unpaired to paired without dropping the stream.
 
-Spec: [Cipher Suites](/spec/#cipher-suites), [Identities](/spec/#identities), [Pre-Shared Key](/spec/#pre-shared-key), [Prologue](/spec/#prologue), [Re-handshake](/spec/#re-handshake).
+Spec: [Cipher Suites]({{ latestSpec.url }}#cipher-suites), [Identities]({{ latestSpec.url }}#identities), [Pre-Shared Key]({{ latestSpec.url }}#pre-shared-key), [Prologue]({{ latestSpec.url }}#prologue), [Re-handshake]({{ latestSpec.url }}#re-handshake).
 
 ## Three ways to pair
 
@@ -43,7 +43,7 @@ Spec: [Cipher Suites](/spec/#cipher-suites), [Identities](/spec/#identities), [P
 
 **Static pairing code.** The same PAKE, but the eight-digit code is fixed and printed on the device, so anyone who learns it can pair. Two things bound the exposure: an attempt needs an operator gesture on the device that opens a pairing window, and five failed attempts exhaust the window. It exists for devices with no display or speaker; a device that has one should use the dynamic code.
 
-Spec: [Methods](/spec/#methods), [Pairing PSK Flow](/spec/#pairing-psk-flow), [Dynamic Pairing Code Flow](/spec/#dynamic-pairing-code-flow), [Static Pairing Code Flow](/spec/#static-pairing-code-flow), [PAKE](/spec/#pake), [Wrapping](/spec/#wrapping).
+Spec: [Methods]({{ latestSpec.url }}#methods), [Pairing PSK Flow]({{ latestSpec.url }}#pairing-psk-flow), [Dynamic Pairing Code Flow]({{ latestSpec.url }}#dynamic-pairing-code-flow), [Static Pairing Code Flow]({{ latestSpec.url }}#static-pairing-code-flow), [PAKE]({{ latestSpec.url }}#pake), [Wrapping]({{ latestSpec.url }}#wrapping).
 
 ## Unpaired access and its risk
 
@@ -51,7 +51,7 @@ A Sentinel session is encrypted, but neither side knows to whom. Someone on the 
 
 An attacker in the middle of an unpaired source session can hear the captured audio. The source role therefore needs explicit operator approval, never approval implied by pressing play, and a device with a microphone or any other privacy-sensitive input ships with unpaired access off. After pairing, the server can authenticate the device.
 
-Spec: [Unpaired Access](/spec/#unpaired-access), [Source messages](/spec/#source-messages).
+Spec: [Unpaired Access]({{ latestSpec.url }}#unpaired-access), [Source messages]({{ latestSpec.url }}#source-messages).
 
 ## The life of a trust relationship
 
@@ -69,7 +69,7 @@ flowchart TD
 
 When a server references a record the client no longer holds, the client completes the handshake with the Sentinel key instead of failing, and the server learns, authenticated by the client's static key, that its credential was not usable. Neither side deletes anything on that signal alone. The server does not play on the device while its record exists; it surfaces the problem and offers re-pairing. A server that quietly fell back to unpaired playback would let an attacker downgrade a paired device by making it forget.
 
-Spec: [Sentinel Fallback](/spec/#sentinel-fallback), [Pairing Records](/spec/#pairing-records).
+Spec: [Sentinel Fallback]({{ latestSpec.url }}#sentinel-fallback), [Pairing Records]({{ latestSpec.url }}#pairing-records).
 
 ## What to keep, and what losing it costs
 
@@ -77,20 +77,20 @@ On the **client**: the identity keypair, the pairing PSK, the static pairing cod
 
 On the **server**: the identity keypair, the pairing records and the approvals. Lose the keypair and you are a new server; records filed under the old identity are useless, and every device has to be paired again. Lose the records and your paired devices still hold theirs, but you connect as a stranger and the operator re-pairs. Lose the approvals and the operator re-approves. Back up the keypair and the records together, or neither.
 
-Spec: [Identities](/spec/#identities), [Pairing Records](/spec/#pairing-records), [Definitions](/spec/#definitions).
+Spec: [Identities]({{ latestSpec.url }}#identities), [Pairing Records]({{ latestSpec.url }}#pairing-records), [Definitions]({{ latestSpec.url }}#definitions).
 
 ## Brute force
 
 The dynamic code has a million values and is fresh per attempt; a guess is a round, and a pairing window allows twenty failed rounds. The static code has a hundred million values and a window allows five failed attempts. Every window needs a gesture on the device, and each new gesture allows as many guesses again, so the limits are only as strong as the gesture. If a power cycle opens the window and the speaker sits on a smart plug, an attacker who controls the plug can open window after window and keep guessing. A pairing record obtained this way remains indistinguishable from a legitimate one after a firmware update adds a privacy-sensitive role. Choose a gesture that needs someone at the device, or a setting in your own app that no server can drive.
 
-Spec: [Rounds](/spec/#rounds), [Pairing Window](/spec/#pairing-window).
+Spec: [Rounds]({{ latestSpec.url }}#rounds), [Pairing Window]({{ latestSpec.url }}#pairing-window).
 
 ## For the compliance file
 
 The round limit, the window and its attempt limit are what a test lab can point at when it asks how authentication resists brute force; ETSI EN 303 645 provision 5.1-5 and EN 18031-1 mechanism AUM-6 ask that question. Document the limits your firmware enforces and the gesture that opens a window. Per-device identity keys, pairing PSKs and static codes drawn from a CSPRNG answer the provisions on universal default credentials.
 
-A device can go further and keep Sendspin disabled until a per-device credential exists, so it never answers on the network without an identity. ESPHome offers an action for this, which lets you build EN 18031-style defaults without changing the protocol. With guest mode on, audio from an unauthenticated peer reaches your decoder. Treat the decode path as network-facing input and fuzz it.
+A device can go further and keep Sendspin disabled until a per-device credential exists, so it never answers on the network without an identity. ESPHome offers an action for this, which lets you build EN 18031-style defaults without changing the protocol. With guest mode on, audio, artwork images and metadata from an unauthenticated peer reach your decoders and parsers. Treat those paths as network-facing input and fuzz them.
 
 ## Where to look next
 
-The recorded pairing and onboarding flows live in [What users expect from a server](/build/guide/server/ux/). The device-side choices, which methods to offer and how to show a code, are in [client pairing](/build/guide/client/pairing/). The normative text for everything above starts at [Pairing](/spec/#pairing) in the specification.
+The recorded pairing and onboarding flows live in [What users expect from a server](/build/guide/server/ux/). The device-side choices, which methods to offer and how to show a code, are in [client pairing](/build/guide/client/pairing/). The normative text for everything above starts at [Pairing]({{ latestSpec.url }}#pairing) in the specification.
