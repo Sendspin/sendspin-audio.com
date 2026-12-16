@@ -33,7 +33,6 @@ Decide on persistent storage before anything else, because several things must s
 - **Pairing records**, at least five. When all slots are full, evict the least recently used; a pairing never fails for lack of space.
 - **Volume and mute.**
 - **Output delay**, one per output if the output can change.
-- The **pairing failure counter** (see [rounds](/build/guide/client/pairing/#rounds-cooldown-and-the-operator-action)).
 - The **last-playback server_id**, which decides between two idle servers.
 
 In sendspin-cpp all of this goes through your `SendspinPersistenceProvider`.
