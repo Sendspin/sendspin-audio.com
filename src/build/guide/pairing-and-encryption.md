@@ -49,7 +49,7 @@ Spec: [Methods]({{ latestSpec.url }}#methods), [Pairing PSK Flow]({{ latestSpec.
 
 A Sentinel session is encrypted, but neither side knows to whom. Someone on the same network can impersonate the speaker to the server, or the server to the speaker, and relay between them. For music on a living room speaker that risk is accepted every day in the form of cast targets, so a device may admit unpaired access and a server may use it once its operator approves the device.
 
-An attacker in the middle of an unpaired source session can hear the captured audio. The source role therefore needs explicit operator approval, never approval implied by pressing play, and a device with a microphone or any other privacy-sensitive input ships with unpaired access off. After pairing, the server can authenticate the device.
+An attacker in the middle of an unpaired source session can hear the captured audio. The source role therefore needs explicit operator approval, never approval implied by pressing play, and a device with a microphone or any other privacy-sensitive input keeps it closed to unpaired servers: it ships with unpaired access off, or offers the source role only on a paired session. After pairing, the server can authenticate the device.
 
 Spec: [Unpaired Access]({{ latestSpec.url }}#unpaired-access), [Source messages]({{ latestSpec.url }}#source-messages).
 
@@ -75,7 +75,9 @@ Spec: [Sentinel Fallback]({{ latestSpec.url }}#sentinel-fallback), [Pairing Reco
 
 On the **client**: the identity keypair, the pairing PSK, the static pairing code if it has one, at least five pairing records, the last-playback server, the unpaired-access setting and the round counter. Lose the keypair and the device is a stranger to every server. Lose the records and every paired server sees a mismatch and asks to re-pair. Lose a pairing PSK the device generated itself and any platform holding its token can no longer pair it; a factory reset restores a manufactured one. Reset the round counter on every boot and a power cycle becomes the gesture the limit relies on, so persist it.
 
-On the **server**: the identity keypair, the pairing records and the approvals. Lose the keypair and you are a new server; records filed under the old identity are useless, and every device has to be paired again. Lose the records and your paired devices still hold theirs, but you connect as a stranger and the operator re-pairs. Lose the approvals and the operator re-approves. Back up the keypair and the records together, or neither.
+On the **server**: the identity keypair, the pairing records and the approvals. Lose the keypair and you are a new server; records filed under the old identity are useless, and every device has to be paired again. Lose the records and your paired devices still hold theirs, but you connect as a stranger and the operator re-pairs. Lose the approvals and the operator re-approves. Back up the keypair and the records together, or neither, and protect the backup like the keys themselves.
+
+The identity private key, the pairing PSK, the static pairing code and the long-term PSK of every pairing record are secrets. Keep them in the platform's key store or encrypted storage where it has one, and out of logs and diagnostic exports.
 
 Spec: [Identities]({{ latestSpec.url }}#identities), [Pairing Records]({{ latestSpec.url }}#pairing-records), [Definitions]({{ latestSpec.url }}#definitions).
 
@@ -86,6 +88,24 @@ The dynamic code has a million values and is fresh per attempt; a guess is a rou
 Add a cooldown between failed rounds because the limits depend on a deliberate operator gesture. If the counter resets on reboot, an attacker who controls the speaker's smart plug could repeatedly reset it and continue guessing. A pairing record obtained this way remains indistinguishable from a legitimate one after a firmware update adds a privacy-sensitive role. Add a cooldown that starts at a few seconds and doubles per failed round to slow repeated guesses.
 
 Spec: [Rounds]({{ latestSpec.url }}#rounds), [Pairing Window]({{ latestSpec.url }}#pairing-window).
+
+## Text and messages from a peer
+
+Escape every string a peer sent before you log it or print it. A name, a metadata field, a `client/pair-pending` message or a `server/error` reason can carry control characters as well as links and markup, and a control character in a log line or on a terminal can change what the reader sees. The specification defines such strings as plain text. A receiver never interprets their control characters (`U+0000-U+001f` and `U+007f-U+009f`), links or markup, and escapes them before it passes the string to an output that would. It may remove the control characters instead of escaping them. A `server/error` arrives before the handshake, so any device on the network can send one. Close the connection on every `server/error`, and if you show or log a reason you do not recognize, label it as text the server sent.
+
+Refuse a message over the limit before you buffer it in full: set your WebSocket library's maximum message size where it has one, or count the bytes as they arrive. The limit is 16384 bytes until the handshake completes and 65535 bytes after it. Limit the buffer in which you reassemble a fragmented Sendspin message too. A server still sends `server/error` with reason `malformed` before it closes on an oversized `client/init`.
+
+Spec: [Plain text]({{ latestSpec.url }}#definitions), [`server/error`]({{ latestSpec.url }}#server--client-servererror), [Communication]({{ latestSpec.url }}#communication), [Fragmentation]({{ latestSpec.url }}#fragmentation).
+
+## If you write the cryptography yourself
+
+The SDKs implement the handshake and the pairing code math. An implementation that writes its own has three rules to follow, and breaking any of them still gives a working connection:
+
+- Stop with an error when a Noise nonce counter reaches 2^64-1, as the [Noise specification](https://noiseprotocol.org/noise.html) requires, instead of letting it wrap around.
+- Clear bit 255, the most significant bit of the last byte, in every received value you pass to the X25519 function, a public key or a CPace share, as [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748#section-5) requires. Clear it in the copy you compute with, not in the bytes you hash.
+- Use constant-time arithmetic wherever you compute with or compare the pairing code, such as in CPace, so the time a computation takes reveals nothing about the code.
+
+Spec: [Encryption]({{ latestSpec.url }}#encryption), [PAKE]({{ latestSpec.url }}#pake).
 
 ## For the compliance file
 

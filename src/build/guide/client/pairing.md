@@ -30,6 +30,12 @@ Every client also implements the pairing PSK method for automated pairing betwee
 
 Spec: [Pairing PSK Flow]({{ latestSpec.url }}#pairing-psk-flow), [Pairing Token]({{ latestSpec.url }}#pairing-token).
 
+## When a pairing secret leaks
+
+Anyone who holds the pairing token can pair a server with the device at any time, and anyone who read the static pairing code can while a pairing window is open. A factory reset does not help: it restores the secret the device was manufactured with. You may offer a way to replace it, such as a "New pairing code" button in your app, that makes the device generate a new random one. Clear the pairing records at the same time, since a new secret does not undo a pairing someone already made with the old one.
+
+Spec: [Pairing PSK Flow]({{ latestSpec.url }}#pairing-psk-flow), [pair-method descriptor]({{ latestSpec.url }}#client--server-clienthello-pair-method-descriptor), [Definitions]({{ latestSpec.url }}#definitions).
+
 ## Showing and speaking the code
 
 A dynamic code is six digits, presented as `123-456`. A static code is eight, presented as `1234-5678`. The hyphen is presentation only. A QR code carries the pairing token as plain text, with no URI scheme, so a scan and a paste give the server identical input.
@@ -40,9 +46,13 @@ Spec: [Pairing Code Presentation]({{ latestSpec.url }}#pairing-code-presentation
 
 ## Unpaired access is your default to choose
 
-Whether the device ships with unpaired access on is the manufacturer's call. Speakers usually ship with it on, because the user expects to pick the device in an app and hear music. Microphones and other privacy-sensitive inputs ship with it off. The source role always needs explicit server-side approval, regardless of your setting. Changing the setting is a local action on the device or in your app, never something a server can do. After the user enables it, send `client/goodbye` with reason `restart` on any existing unpaired connection so the next `client/hello` advertises the new value.
+Whether the device ships with unpaired access on is the manufacturer's call. Speakers usually ship with it on, because the user expects to pick the device in an app and hear music. The source role always needs explicit server-side approval, regardless of your setting. Changing the setting is a local action on the device or in your app, never something a server can do. After the user enables it, send `client/goodbye` with reason `restart` on any existing unpaired connection so the next `client/hello` advertises the new value.
 
-Spec: [Unpaired Access]({{ latestSpec.url }}#unpaired-access).
+A device with a microphone or another privacy-sensitive input keeps it closed to unpaired servers in one of two ways. It ships with unpaired access off, or it lists `source@v1` in `supported_roles` only on a paired session and keeps playing for unpaired servers. You know whether the session is paired from the PSK that matched in the handshake, before you send `client/hello`. When pairing promotes a session on which you left the role out, you may close the connection with `client/goodbye` reason `restart` after the `server/activate` that follows the re-handshake, so your next `client/hello` lists the role.
+
+Where you let the operator open the microphone to unpaired servers, say what that means: any device on the network can then capture from it, since a server that skips its own approval step can activate the role.
+
+Spec: [Unpaired Access]({{ latestSpec.url }}#unpaired-access), [Source messages]({{ latestSpec.url }}#source-messages).
 
 ## Pairing records
 
