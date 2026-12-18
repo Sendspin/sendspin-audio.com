@@ -55,7 +55,7 @@ Spec: [Server Audio Send Constraints]({{ latestSpec.url }}#server-audio-send-con
 
 ## 7. Metadata, artwork and color
 
-Send the current state when you activate `metadata`, `controller` or `color`. When an artwork stream starts, send the current image on every channel; a display that joins mid-track must not stay blank until the next song. Updates for the next track carry a future timestamp and go out no more than 20 seconds ahead. Send an `artwork_url` only as an `http` or `https` URL that clients can reach over the network, never a loopback one.
+Send the current state when you activate `metadata`, `controller` or `color`. When an artwork stream starts, send the current image on every channel; a display that joins mid-track must not stay blank until the next song. Updates for the next track carry a future timestamp and go out no more than 20 seconds ahead.
 
 Artwork travels in parts of at most 65519 bytes. Pace them: a large image sent back to back sits in front of the audio chunks on the same connection, and the player hears it as jitter. Palettes come with contrast rules, 4.5:1 between each background and the text that goes on it, so check before you send.
 
