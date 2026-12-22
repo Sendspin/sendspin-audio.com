@@ -1,7 +1,7 @@
 ---
 title: Building a server step by step
 nav_title: Server step by step
-description: The work of building a Sendspin server in the order you will meet it; discovery, identity, activation, encoding, timing, metadata, controller semantics, sources, availability, reconnection and multi-server etiquette.
+description: The work of building a Sendspin server in the order you will meet it; discovery, identity, activation, encoding, timing, metadata, controller semantics, sources, availability, reconnection, multi-server etiquette and your own output.
 order: 30
 ---
 
@@ -107,7 +107,25 @@ Several servers in one home is the normal case. You will lose clients to the oth
 
 Spec: [Multiple servers]({{ latestSpec.url }}#multiple-servers-server-initiated).
 
-## 13. Before you ship
+## 13. Your own output
+
+A server built into a speaker, a soundbar or a desktop app usually has an audio output of its own that plays along with the speakers it serves. There are two ways to keep that output in sync:
+
+- **Run a player next to the server.** Put a Sendspin client with the player role on the device and play to it as to any other client. It follows the same timestamps through its own time filter and output delay, so your server treats it like every other speaker, and other servers in the home can play on the device too. [sendspin-cpp](https://github.com/Sendspin/sendspin-cpp) next to [sendspin-server-cpp](https://github.com/Sendspin/sendspin-server-cpp) works this way; clients listen on 8928 and servers on 8927 by convention, so both fit on one device. Dial the player at a local address you configure, or find it over mDNS like any other client. The rule against loopback addresses covers advertised addresses only.
+- **Play on the server clock directly.** Inside the server, schedule each frame on the local output at its timestamp. When the output's timestamps come from the same clock as the server's, there is no clock to synchronize. What remains is yours: account for the output's latency, follow the drift of its sample clock, and make the group's send-ahead at least as long as the local output needs. This output is not a Sendspin client, so other servers cannot play on it unless the device also runs one.
+
+Either way, hold your own output to the same ±1 ms as any player and [measure it](/build/guide/testing/#measure-synchronization) against a reference player.
+
+<div class="callout callout--example">
+<p class="callout__title">Sendspin for Mac does it like this</p>
+
+[Sendspin for Mac](https://github.com/Sendspin/sendspin-mac) is a server that plays the Mac's audio on Sendspin speakers. When the Mac's own speakers join the group, the app plays on them itself, on the server clock, which is also the clock of the Mac's audio output timestamps. It adds the output's latency to each timestamp, drops or repeats single frames to follow the output's drift, and lengthens the group's buffer when the output needs more. The same app is a source client, so Music Assistant can play the Mac's audio as well.
+
+</div>
+
+Spec: [Sync Accuracy]({{ latestSpec.url }}#sync-accuracy), [Server Audio Send Constraints]({{ latestSpec.url }}#server-audio-send-constraints), [Server Initiated Connections]({{ latestSpec.url }}#server-initiated-connections).
+
+## 14. Before you ship
 
 - The identity key is in the backup and restore set, and a restore on new hardware keeps every pairing.
 - Both discovery modes work: you connect to advertised clients, and client-initiated devices find you.

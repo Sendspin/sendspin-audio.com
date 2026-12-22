@@ -20,6 +20,17 @@ Each case names the roles involved, how the device connects, which pairing metho
     </ul>
   </div>
   <div class="hub-card">
+    <h3>Speaker with an embedded server</h3>
+    <p><strong>Roles:</strong> a server, plus player and controller as a client.</p>
+    <ul>
+      <li>One speaker, soundbar or amplifier takes the music and drives the other speakers in the room itself. The home needs no hub and no music server.</li>
+      <li>Music Assistant is the reference server, not a required one. A server can be built into a speaker, an app on a phone or a desktop, or a box of its own.</li>
+      <li>The speaker's own output has to play in sync with the speakers it serves. The server chapter describes <a href="/build/guide/server/#13-your-own-output">two ways to do that</a>.</li>
+      <li>Keep the client side, so that Music Assistant or a phone app can still play on the speaker. The multi-server rules decide who plays.</li>
+      <li>Start with <a href="https://github.com/Sendspin/sendspin-server-cpp">sendspin-server-cpp</a> next to <a href="https://github.com/Sendspin/sendspin-cpp">sendspin-cpp</a>. Both run on Linux and on ESP32; the server library is in early development.</li>
+    </ul>
+  </div>
+  <div class="hub-card">
     <h3>Streamer, output only</h3>
     <p><strong>Roles:</strong> player, plus controller when there is a remote or an app.</p>
     <ul>
