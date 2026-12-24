@@ -55,9 +55,9 @@ Spec: [Server Audio Send Constraints]({{ latestSpec.url }}#server-audio-send-con
 
 ## 7. Metadata, artwork and color
 
-Send the current state when you activate `metadata`, `controller` or `color`. When an artwork stream starts, send the current image on every channel; a display that joins mid-track must not stay blank until the next song. Updates for the next track carry a future timestamp and go out no more than 20 seconds ahead.
+Wait for the client's first `client/state` before you send any `server/state`: it tells you the client's clock is in sync. Then send the current state of `metadata`, `controller` and `color` right away, and again when you activate one of these roles later. When an artwork stream starts, send the current image on every channel; a display that joins mid-track must not stay blank until the next song. Updates for the next track carry a future timestamp and go out no more than 20 seconds ahead.
 
-Artwork travels in parts of at most 65519 bytes. Pace them: a large image sent back to back sits in front of the audio chunks on the same connection, and the player hears it as jitter. Palettes come with contrast rules, 4.5:1 between each background and the text that goes on it, so check before you send.
+Artwork travels in parts of at most 65519 bytes. Send JPEG as baseline in YCbCr, and PNG without interlacing and with at most 8 bits per channel, so that small displays can decode it. Pace the parts: a large image sent back to back sits in front of the audio chunks on the same connection, and the player hears it as jitter. Palettes come with contrast rules, 4.5:1 between each background and the text that goes on it, so check before you send.
 
 <div class="callout callout--example">
 <p class="callout__title">Music Assistant does it like this</p>
@@ -70,7 +70,7 @@ Spec: [`server/state`]({{ latestSpec.url }}#server--client-serverstate), [Schedu
 
 ## 8. Controller semantics
 
-A `play` with nothing queued resumes what the group last played, and that history survives a restart of your server; a single button on a wall panel depends on it. For group volume, compute the delta from the current average, apply it to every player that supports volume, clamp, redistribute what clamping lost among the rest, and then send one command per player. A player that reports a volume but does not list the `volume` command has a knob; show its level read-only. `switch` cycles the client through playing multi-client groups, then players playing alone, then its own solo group, with its previous group first if it was parked there.
+A `play` with nothing queued resumes what the group last played, and that history survives a restart of your server; a single button on a wall panel depends on it. For group volume, compute the delta from the current average, apply it to every player that supports volume, clamp, redistribute what clamping lost among the rest, and then send one command per player. A player that reports a volume but does not list the `volume` command has a knob; show its level read-only. `switch` cycles the client through playing multi-client groups, then players playing alone, then its own solo group, with its previous group first if it was parked there. The members of a multichannel group, such as a stereo pair, switch together.
 
 Spec: [Command behaviour]({{ latestSpec.url }}#command-behaviour), [Switch command cycle]({{ latestSpec.url }}#switch-command-cycle), [controller state object]({{ latestSpec.url }}#server--client-serverstate-controller-object).
 
@@ -101,7 +101,7 @@ Spec: [External Source Handling]({{ latestSpec.url }}#external-source-handling).
 
 ## 11. Reconnection
 
-Follow the goodbye reasons. Reconnect on `restart`, and after a silent drop of a connection whose activities were empty or included `playback`, since that most likely was a restart too. Do not reconnect on `another_server`, `user_request`, `shutdown`, `unpaired` or `pairing_required`; retry later on `concurrent_attempt`. Back off exponentially when the Noise handshake fails repeatedly. Show a client that left for another server as available, and reconnect when the operator requests it or the next play command needs it.
+Follow the goodbye reasons. Reconnect on `restart` and `shutdown`, and after a silent drop of a connection whose activities were empty or included `playback`, since that most likely was a restart too. While the client's mDNS service is gone, stop retrying and wait until it is announced again. Do not reconnect on `another_server`, `user_request`, `unpaired`, `pairing_required` or a reason you do not recognize; retry later on `concurrent_attempt`. Back off exponentially when the Noise handshake fails repeatedly. Show a client that left for another server as available, and reconnect when the operator requests it or the next play command needs it.
 
 Spec: [`client/goodbye`]({{ latestSpec.url }}#client--server-clientgoodbye), [Failure Handling]({{ latestSpec.url }}#failure-handling).
 

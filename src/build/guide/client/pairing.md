@@ -70,7 +70,7 @@ Spec: [Entering and leaving pairing]({{ latestSpec.url }}#entering-and-leaving-p
 
 Every code-based attempt, dynamic or static, waits for a pairing window, which the operator opens with a deliberate gesture on the device. Until a window is open, answer the pairing `server/activate` with `client/pair-pending`, and send `client/pair-init` once the operator makes the gesture. If a window is open, not exhausted and not taken by another connection, start straight away. Say what the operator has to do in the `client/pair-pending` message, such as "Press the pairing button on the back", in a language from the server's hint.
 
-A window usually lasts about five minutes from the gesture and admits attempts only on the connection that carried its first. It closes on a completed pairing, on a cancel gesture on the device, when its lifetime runs out, or when the operator makes the opening gesture again. An attempt already running when the lifetime runs out continues to its own end. If the connection drops before the window is exhausted, the window is free again for another connection's first attempt. Failed attempts never close it: five failed static attempts, or the round limit in the dynamic flow, exhaust it. An exhausted window stays open and admits no further attempts, and a new opening gesture replaces it.
+A window usually lasts about five minutes from the gesture and admits attempts only on the connection that carried its first. It closes on a completed pairing, on a cancel gesture on the device, when its lifetime runs out, or when the operator makes the opening gesture again. An attempt already running when the lifetime runs out continues to its own end. If the connection drops before the window is exhausted, the window is free again for another connection's first attempt. The window keeps its count of attempts and rounds when that happens. Failed attempts never close it: five static attempts, or the round limit in the dynamic flow, exhaust it. An exhausted window stays open and admits no further attempts, and a new opening gesture replaces it.
 
 Pick a gesture that is deliberate for that product: a button, a long press, a pinhole for a device with no other control, a button combination, a touch control, a setting in your own app that no server can drive, a power-cycle pattern, or powering the device on, which opens a window for a set time after it starts, such as 15 minutes rather than the usual five. Powering on or a power-cycle pattern suits a hardwired, stationary device nobody unplugs by accident. Both are a poor choice on a device on a switched outlet or a portable, battery-powered one, because those get power-cycled all the time and a smart plug can do it remotely. A device that offers the dynamic code holds its output while that window is open, so it stays quiet for that time after every boot.
 
@@ -87,13 +87,13 @@ Spec: [Pairing Window]({{ latestSpec.url }}#pairing-window), [`client/pair-pendi
 
 ## Rounds and the round limit
 
-In the dynamic flow an attempt runs rounds against the same code until the server's key confirmation verifies. After 20 failed rounds within a window, end the attempt with `pair/abort` reason `pairing_code_mismatch` instead of asking for another round. The window is then exhausted: answer the next pairing `server/activate` with `client/pair-pending` until the operator opens a new window. You may stop earlier. The count belongs to the window, so a new window starts from zero and nothing carries over from one window to the next.
+In the dynamic flow an attempt runs rounds against the same code until the server's key confirmation verifies. A round counts toward the window's limit as soon as it begins, also when the attempt is then cancelled or times out. When a round fails and the window has counted 20, end the attempt with `pair/abort` reason `pairing_code_mismatch` instead of asking for another round. The window is then exhausted: answer the next pairing `server/activate` with `client/pair-pending` until the operator opens a new window. You may stop earlier. The count belongs to the window, so a new window starts from zero and nothing carries over from one window to the next.
 
 Spec: [Rounds]({{ latestSpec.url }}#rounds).
 
 ## Static code
 
-A static code is a random eight-digit value per device, never a shared default, printed on a label. Each window admits five failed attempts and is exhausted after the fifth.
+A static code is a random eight-digit value per device, never a shared default, printed on a label. Each window admits five attempts. An attempt counts when you receive `server/pair-auth`, whether or not the code was right.
 
 Do not light a permanent "locked" LED when a window is exhausted. Keep showing pairing mode, and let the next gesture open a fresh window.
 
@@ -101,7 +101,7 @@ Spec: [Static Pairing Code Flow]({{ latestSpec.url }}#static-pairing-code-flow),
 
 ## When an attempt ends
 
-A server may abort at any point with `pair/abort` reason `user_cancelled` before it leaves pairing. Show the user why the attempt ended, whether they cancelled it on the server, the code was wrong or it timed out. A cancelled or timed-out attempt neither closes nor exhausts the window. The rounds of a cancelled attempt count toward the round limit only when the code was already being emitted.
+A server may abort at any point with `pair/abort` reason `user_cancelled` before it leaves pairing. Show the user why the attempt ended, whether they cancelled it on the server, the code was wrong or it timed out. A cancelled or timed-out attempt does not close the window, but it still counts: in the dynamic flow every round that began, in the static flow the attempt if you had received `server/pair-auth`.
 
 The window outlives the attempt, so after a cancel or a failure a device that offers the dynamic code keeps holding its output until the window expires or the operator cancels it on the device. To an operator who pressed cancel in an app, the speaker simply stays quiet until the window ends. Make it clear the silence is on purpose: keep the pairing indication up and say how to leave, such as "Pairing mode. Hold the button to cancel." on a display, or the same sentence spoken once on a speaker. A shorter window lifetime shortens the silence but leaves the operator less time to start an attempt. When the window has closed and no attempt it gated is still running, return the output to normal use and resume playback in sync.
 

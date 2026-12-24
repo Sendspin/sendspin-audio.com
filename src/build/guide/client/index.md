@@ -56,7 +56,7 @@ Spec: [`client/hello`]({{ latestSpec.url }}#client--server-clienthello), [player
 
 Run the time filter from the moment the connection is up. Send time exchanges in bursts, each after the reply to the previous one, with bursts starting at most ten seconds apart. A burst is valid when it has at least eight exchanges and no reply timed out. Feed the filter only from valid bursts, and from each only the exchange with the lowest `max_error` above 0. The specification gives the filter's algorithm and parameters, and the [reference implementation](https://github.com/Sendspin/time-filter) is a C++ version you can use as is. Take the receive time of a `server/time` reply, and of every audio chunk, as close as you can to when its last byte reaches the transport, and never later than when your WebSocket library hands you the WebSocket message that carries that byte, so before you decrypt it. sendspin-cpp runs the filter for you.
 
-A player or source holds back its first `client/state` until its first valid burst has gone into the filter. `available` says nothing about the clock: report `available: false` only while another system holds the device and you will not yield (see step 10). If that is already true when you connect, say so in the first `client/state`.
+Every client holds back its first `client/state` until its first valid burst has gone into the filter, a display or a remote too. The server sends no metadata, colors or controller state before it arrives. `available` says nothing about the clock: report `available: false` only while another system holds the device and you will not yield (see step 10). If that is already true when you connect, say so in the first `client/state`.
 
 Spec: [Clock Synchronization]({{ latestSpec.url }}#clock-synchronization), [Time filter]({{ latestSpec.url }}#time-filter), [Receive timestamps]({{ latestSpec.url }}#receive-timestamps), [`client/state`]({{ latestSpec.url }}#client--server-clientstate), [External Source Handling]({{ latestSpec.url }}#external-source-handling).
 
@@ -125,7 +125,7 @@ Spec: [Definitions]({{ latestSpec.url }}#definitions).
 
 - Identity survives a reboot and a power loss.
 - Pairing records survive a reboot.
-- The player sends no `client/state` before its first valid time burst.
+- The device sends no `client/state` before its first valid time burst.
 - No audible warble at startup or after a seek.
 - Stays within ±1 ms of a reference player (sendspin-cpp-cli) over an hour.
 - Survives a server restart and a network drop, and comes back without help.
