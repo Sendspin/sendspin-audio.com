@@ -25,7 +25,7 @@ Each case names the roles involved, how the device connects, which pairing metho
     <ul>
       <li>A network streamer or a DIY board: no speaker of its own, feeding a DAC, an amplifier or an optical input.</li>
       <li>The DAC, DSP and amplifier behind the port add delay the device cannot see. Measure it once and ship it as the default output delay; expose it in settings.</li>
-      <li>Pairing: a dynamic code shown in your app if you have one, otherwise a static code printed on the device, entered while a button press opens the pairing window. Most users will use guest mode.</li>
+      <li>Pairing: a dynamic code shown in your app if you have one, otherwise a static code printed on the device. Either one waits for a button press that opens the pairing window. Most users will use guest mode.</li>
       <li>Report hardware volume knobs as read-only when they cannot be set remotely.</li>
       <li>Sendspin can run next to AirPlay and Cast on the same box. While another protocol is playing, leave the Sendspin group but stay available, so the user can take the device back with Sendspin at any time. Report it unavailable only if it will not yield.</li>
     </ul>
@@ -36,7 +36,6 @@ Each case names the roles involved, how the device connects, which pairing metho
     <ul>
       <li>Ask for artwork in exactly the pixel size you render; the server scales for you. Use a second channel for a blurred background.</li>
       <li>Scheduled metadata lets you show "up next" before the track changes.</li>
-      <li>The <code>artwork_url</code> in metadata can be any URL the server likes. Only load it as an image, and only when it is an http or https URL.</li>
       <li>Pairing: show a dynamic code or a QR code on the display.</li>
       <li>A controller acts on the group the display is in. Give the user a way to switch groups.</li>
       <li>Start with <a href="https://github.com/Sendspin/sendspin-js">sendspin-js</a> for web-based panels, sendspin-cpp for embedded displays.</li>
@@ -124,7 +123,7 @@ Use server-initiated connections unless you have a reason not to. The client adv
 | A display | Dynamic pairing code, as digits and as a QR code |
 | A speaker but no display | Dynamic pairing code, spoken |
 | An app of its own | Dynamic pairing code shown in the app, which acts as the device's display |
-| None of these | Static pairing code printed on the device, entered while a button, a pinhole or a power-cycle pattern opens the pairing window |
+| None of these | Static pairing code printed on the device, entered while a button, powering it on or a power-cycle pattern opens the pairing window |
 | A platform that already knows the device | The platform hands the device's pairing PSK to the server, the way Home Assistant does for ESPHome devices |
 
-Offer one code-based method, not both, so the user never has to choose between them. Every client also implements the pairing PSK method for automated hand-offs between systems. A speaker with guest mode on plays for any server the operator approves, so many users will never need to pair. The [client pairing chapter](/build/guide/client/pairing/) has the details.
+Offer one code-based method, not both, so the user never has to choose between them. Either one needs a gesture on the device that opens a pairing window, such as a button, a touch control or a setting in your own app that no server can drive. Every client also implements the pairing PSK method for automated hand-offs between systems. A speaker with guest mode on plays for any server the operator approves, so many users will never need to pair. The [client pairing chapter](/build/guide/client/pairing/) has the details.

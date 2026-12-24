@@ -33,10 +33,9 @@ Decide on persistent storage before anything else, because several things must s
 - **Pairing records**, at least five. When all slots are full, evict the least recently used; a pairing never fails for lack of space.
 - **Volume and mute.**
 - **Output delay**, one per output if the output can change.
-- The **pairing failure counter** (see [rounds](/build/guide/client/pairing/#rounds-cooldown-and-the-operator-action)).
 - The **last-playback server_id**, which decides between two idle servers.
 
-In sendspin-cpp all of this goes through your `SendspinPersistenceProvider`.
+In sendspin-cpp all of this goes through your `SendspinPersistenceProvider`. The [trust model](/build/guide/pairing-and-encryption/#what-to-keep-and-what-losing-it-costs) says how to store the secrets among them.
 
 Spec: [Identities]({{ latestSpec.url }}#identities), [Pairing Records]({{ latestSpec.url }}#pairing-records), [Multiple servers]({{ latestSpec.url }}#multiple-servers-server-initiated).
 
@@ -49,15 +48,15 @@ Spec: [Identities]({{ latestSpec.url }}#identities), [Pairing Records]({{ latest
 
 Either one needs 1 or 2 `channels` and a `sample_rate` of 44100 or 48000. Without such an entry, a server may have no format it can send you, and then it leaves your player role inactive.
 
-Opus is optional and carries third-party patent licensing for commercial hardware. A player that cannot switch sample rates without a gap should list one rate and let the server resample. Fill in `device_info` with manufacturer, model and firmware version. Send the MAC address only when you have a deliberate reason: it is a stable identifier. Add a name, your current `unpaired_access` setting and the pairing methods you offer.
+Opus is optional and carries third-party patent licensing for commercial hardware. A player that cannot switch sample rates without a gap should list one rate and let the server resample. Fill in `device_info` with manufacturer, model and firmware version. Send the MAC address only when you have a deliberate reason: it is a stable identifier. Add a name, your current `unpaired_access` setting and the pairing methods you offer. When a `server/activate` names a role you did not list, close the connection with `client/goodbye` reason `unauthorized`.
 
-Spec: [`client/hello`]({{ latestSpec.url }}#client--server-clienthello), [player@v1 support object]({{ latestSpec.url }}#client--server-clienthello-playerv1-support-object).
+Spec: [`client/hello`]({{ latestSpec.url }}#client--server-clienthello), [player@v1 support object]({{ latestSpec.url }}#client--server-clienthello-playerv1-support-object), [`server/activate`]({{ latestSpec.url }}#server--client-serveractivate).
 
 ## 5. Sync the clock before your first state report
 
 Run the time filter from the moment the connection is up. Send time exchanges in bursts, each after the reply to the previous one, with bursts starting at most ten seconds apart. A burst is valid when it has at least eight exchanges and no reply timed out. Feed the filter only from valid bursts, and from each only the exchange with the lowest `max_error` above 0. The specification gives the filter's algorithm and parameters, and the [reference implementation](https://github.com/Sendspin/time-filter) is a C++ version you can use as is. Take the receive time of a `server/time` reply, and of every audio chunk, as close as you can to when its last byte reaches the transport, and never later than when your WebSocket library hands you the WebSocket message that carries that byte, so before you decrypt it. sendspin-cpp runs the filter for you.
 
-A player or source holds back its first `client/state` until its first valid burst has gone into the filter. `available` says nothing about the clock: report `available: false` only while another system holds the device and you will not yield (see step 10). If that is already true when you connect, say so in the first `client/state`.
+Every client holds back its first `client/state` until its first valid burst has gone into the filter, a display or a remote too. The server sends no metadata, colors or controller state before it arrives. `available` says nothing about the clock: report `available: false` only while another system holds the device and you will not yield (see step 10). If that is already true when you connect, say so in the first `client/state`.
 
 Spec: [Clock Synchronization]({{ latestSpec.url }}#clock-synchronization), [Time filter]({{ latestSpec.url }}#time-filter), [Receive timestamps]({{ latestSpec.url }}#receive-timestamps), [`client/state`]({{ latestSpec.url }}#client--server-clientstate), [External Source Handling]({{ latestSpec.url }}#external-source-handling).
 
@@ -106,9 +105,9 @@ Spec: [External Source Handling]({{ latestSpec.url }}#external-source-handling),
 
 ## 11. Disconnect politely and reconnect sensibly
 
-Send `client/goodbye` with the reason that fits: `another_server` when you switch, `shutdown` when you power off, `restart` when you will be back, `user_request` when the user disconnected you. On server-initiated setups the server reconnects. On client-initiated setups, after a lost connection reconnect with exponential backoff, starting at one second and doubling to a 30 second cap, with no limit on retries. Back off after a Noise failure too.
+Send `client/goodbye` with the reason that fits: `another_server` when you switch, `shutdown` when you power off, `restart` when you will be back, `user_request` when the user disconnected you. On server-initiated setups the server reconnects. On client-initiated setups, after a lost connection reconnect with exponential backoff, starting at one second and doubling to a 30 second cap, with no limit on retries. Back off after a Noise failure too. In client-initiated mode, check a discovered server the way [a server checks a discovered client](/build/guide/server/#2-discovery). Which server you connect to is up to you. Keep trying a server you are paired with, and do not move to an unpaired server you discovered unless the operator chooses it, since any device on the network can advertise a server.
 
-Spec: [`client/goodbye`]({{ latestSpec.url }}#client--server-clientgoodbye).
+Spec: [`client/goodbye`]({{ latestSpec.url }}#client--server-clientgoodbye), [Multiple servers (client-initiated)]({{ latestSpec.url }}#multiple-servers-client-initiated).
 
 ## 12. Power an attached amplifier from playback state
 
@@ -126,7 +125,7 @@ Spec: [Definitions]({{ latestSpec.url }}#definitions).
 
 - Identity survives a reboot and a power loss.
 - Pairing records survive a reboot.
-- The player sends no `client/state` before its first valid time burst.
+- The device sends no `client/state` before its first valid time burst.
 - No audible warble at startup or after a seek.
 - Stays within ±1 ms of a reference player (sendspin-cpp-cli) over an hour.
 - Survives a server restart and a network drop, and comes back without help.
