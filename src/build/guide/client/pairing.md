@@ -5,7 +5,7 @@ description: How a client offers pairing; choosing the method for your hardware,
 order: 21
 ---
 
-Pairing is the one-time step that turns an unpaired connection into one where both sides know exactly who the other is. It is optional for playback: a speaker can admit [unpaired access](#unpaired-access-is-your-default-to-choose), which users know as guest mode, and play music for any server the operator approves. It is required before a server will activate the source role on an unauthenticated device, and it is what lets a server trust your device after the setup phase. This chapter covers the client side; the [trust model](/build/guide/pairing-and-encryption/) explains why it is built this way, and the [server UX chapter](/build/guide/server/ux/) covers what the operator sees.
+Pairing is the one-time step that turns an unpaired connection into one where both sides know exactly who the other is. It is optional for playback: a speaker can admit [unpaired access](#unpaired-access-is-your-default-to-choose), which users know as guest mode, and play music for any server the operator approves. It is what lets a server trust your device after the setup phase, and a device with a microphone needs it before a server can use the input, unless the operator opens the device to unpaired servers. This chapter covers the client side; the [trust model](/build/guide/pairing-and-encryption/) explains why it is built this way, and the [server UX chapter](/build/guide/server/ux/) covers what the operator sees.
 
 From the user's point of view there are three ways a device joins a server: guest mode, a dynamic PIN the device shows, speaks or displays in your app, or a static PIN printed on the device. Keep automated pairing out of this menu.
 
@@ -24,7 +24,7 @@ Never list both code methods. The server would have to ask the operator which on
 
 Tell the server where the operator finds the code, so it can send them to the right place. For a dynamic code, `out_channels` lists `display`, `speaker` or `app`. List `app` for a code an app shows, not `display`, or the server sends the operator to a device that shows nothing. For a static code, `locations` lists `device`, `leaflet` or `operator`, the last for a code the operator set. Send an empty list when no value fits.
 
-Protect the link between the device and the app, for example with an encrypted and authenticated connection. The specification does not secure that link, and whoever can change the code on the way can make the server pair with them instead of your device.
+Protect the link between the device and the app with encryption, and make each side authenticate the other. The specification does not secure that link: whoever can change the code on the way can make the server pair with them instead of your device, and whoever can read it can pair with your device themselves.
 
 Spec: [Methods]({{ latestSpec.url }}#methods), [pair-method descriptor]({{ latestSpec.url }}#client--server-clienthello-pair-method-descriptor), [Dynamic Pairing Code Flow]({{ latestSpec.url }}#dynamic-pairing-code-flow).
 

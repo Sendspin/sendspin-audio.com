@@ -50,7 +50,7 @@ sequenceDiagram
     C->>S: client/goodbye (reason)
 ```
 
-Everything after the handshake is JSON text messages for control and small binary messages for audio, artwork and visualizer data, all inside one WebSocket connection.
+Everything after the handshake travels in encrypted WebSocket binary messages, JSON for control and small binary payloads for audio, artwork and visualizer data, all inside one connection.
 
 Spec: [Protocol overview]({{ latestSpec.url }}#protocol-overview), [Communication]({{ latestSpec.url }}#communication).
 
@@ -82,7 +82,7 @@ Spec: [Encryption]({{ latestSpec.url }}#encryption), [Pre-Shared Key]({{ latestS
 
 Pairing is the one-time step that turns an unpaired session into a paired one. A user meets two methods: a **dynamic pairing code** the device displays, speaks or shows in the vendor's app during the attempt, and a **static pairing code** printed on devices that have no way to show one. The third method, the **pairing PSK**, is for automated hand-offs between systems, such as Home Assistant passing an ESPHome device's secret to Music Assistant, or one server provisioning another. Servers implement all three; clients implement the pairing PSK and add the one code method that fits their hardware.
 
-Pairing is not required to play music. A client can admit **unpaired access**, which users know as guest mode: any server the operator approves may play on it, exactly like a cast target in the home today. Whether a device ships with unpaired access on is the manufacturer's call. Devices with a microphone or another privacy-sensitive input should ship with it off, and the source role always needs explicit approval from the operator before anything leaves the device.
+Pairing is not required to play music. A client can admit **unpaired access**, which users know as guest mode: any server the operator approves may play on it, exactly like a cast target in the home today. Whether a device ships with unpaired access on is the manufacturer's call. Devices with a microphone or another privacy-sensitive input must ship with it off or offer the source role only on a paired session, and the source role always needs explicit approval from the operator before anything leaves the device.
 
 The [trust model chapter](/build/guide/pairing-and-encryption/) explains the security properties. The [client pairing](/build/guide/client/pairing/) and [server UX](/build/guide/server/ux/) chapters cover what to build.
 
