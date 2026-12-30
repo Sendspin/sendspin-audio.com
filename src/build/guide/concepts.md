@@ -114,7 +114,7 @@ Spec: [`group/update`]({{ latestSpec.url }}#server--client-groupupdate), [Extern
 
 ## Versioning and evolution
 
-Roles are versioned (`player@v1`) and evolve independently of the protocol as a whole. A client lists the versions it supports, most preferred first, and the server picks the newest one it implements. Everyone ignores fields and messages they do not know, which is how the protocol gains features without breaking what already ships. Behaviour only changes when both sides have explicitly agreed to it through role activation or a declared capability.
+Roles are versioned (`player@v1`) and evolve independently of the protocol as a whole. A client lists the versions it supports, most preferred first, and the server picks the first one it implements. Everyone ignores fields and messages they do not know, which is how the protocol gains features without breaking what already ships. Behaviour only changes when both sides have explicitly agreed to it through role activation or a declared capability.
 
 You can add your own roles under a `_vendorname_` prefix for features specific to your products, and the project uses the same mechanism to try out draft roles before they enter the specification.
 

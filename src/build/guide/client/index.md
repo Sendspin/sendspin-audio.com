@@ -30,7 +30,7 @@ Spec: [Server Initiated Connections]({{ latestSpec.url }}#server-initiated-conne
 Decide on persistent storage before anything else, because several things must survive a reboot:
 
 - The **X448 keypair**. The `client_id` is derived from it, so regenerating the key makes the device a stranger to every server that knew it.
-- **Pairing records**, at least five. When all slots are full, evict the least recently used; a pairing never fails for lack of space.
+- **Pairing records**, at least five. When all slots are full, evict the least recently used one that is not backing an open connection; a pairing never fails for lack of space.
 - **Volume and mute.**
 - **Output delay**, one per output if the output can change.
 - The **last-playback server_id**, which decides between two idle servers.

@@ -57,7 +57,7 @@ The specification sets an [accuracy floor]({{ latestSpec.url }}#sync-accuracy) o
 - **An hour of playback.** Drift and filter stability only show over time. Log the offset for an hour and look at the trend, not only the average.
 - **Wi-Fi and Ethernet.** Wi-Fi has larger and more variable round-trip times, which is where the time filter's burst strategy matters. If your numbers are worse than sendspin-cpp-cli's on the same network, check your bursts, filter parameters and receive times against [step 5 of the client chapter](/build/guide/client/#5-sync-the-clock-before-your-first-state-report) first.
 - **A late joiner.** Start the reference player, let it run, then join with yours. It should land in sync without an audible step.
-- **A seek and a track change.** Both clear the buffer and continue the stream. The offset after the seek must equal the offset before it.
+- **A seek and a skip to another track.** Both clear the buffer and continue the stream. The offset after the seek must equal the offset before it.
 
 ## Pairing and recovery drills
 

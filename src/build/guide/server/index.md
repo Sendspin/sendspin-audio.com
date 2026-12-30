@@ -31,7 +31,7 @@ Spec: [Identities]({{ latestSpec.url }}#identities), [Re-handshake]({{ latestSpe
 
 ## 4. Hello and activation
 
-After the handshake, send `server/hello` with your name and the operator's `languages`. Devices use that list to pick the language in which they speak or display a pairing code, so send the operator's configured languages. Read `client/hello`: roles, formats, `device_info`, whether the device admits unpaired access, and the pairing methods it offers. When a client lists a role or role version you do not implement, or a core version in the `versions` of its `client/init`, count it. It means the client speaks a newer revision than you do and your server needs an update.
+After the handshake, send `server/hello` with your name and the operator's `languages`. Devices use that list to pick the language in which they speak or display a pairing code, so send the operator's configured languages. Read `client/hello`: roles, formats, `device_info`, whether the device admits unpaired access, and the pairing methods it offers. Count every role, role version or core version (in the `versions` of `client/init`) that a client lists and you do not implement, except roles that start with `_`. It means the client speaks a newer revision than you do and your server needs an update.
 
 Then declare your purpose with `server/activate`: `playback` only when you will play on this client or stream from its source, `pairing` while a pairing attempt runs, and nothing otherwise. Drop an activity as soon as its purpose ends. Clients arbitrate between servers on the highest activity declared, so a `playback` that lingers after the music stopped blocks the next server from using that device.
 
@@ -47,7 +47,7 @@ Spec: [player support object]({{ latestSpec.url }}#client--server-clienthello-pl
 
 ## 6. Timing and buffers
 
-Every chunk carries the server time at which it plays. After a `stream/start` from empty or a `stream/clear`, schedule the first chunk at least `min_buffer_ms + output_delay_ms` ahead, and extend the lead toward `required_lead_time_ms` only when that adds no latency: for a library track, yes; for a turntable, no. Chunks are 15 to 150 ms. In a group the send-ahead is the maximum over its members; recompute it on every join, leave or timing update, and when it drops, decide between lower latency (reduce) and no glitches (keep).
+Every chunk carries the server time at which it plays. After a `stream/start` from empty or a `stream/clear` without `from_timestamp`, schedule the first chunk at least `min_buffer_ms + output_delay_ms` ahead, and extend the lead toward `required_lead_time_ms` only when that adds no latency: for a library track, yes; for a turntable, no. A `stream/clear` with `from_timestamp` keeps the timeline running: put `from_timestamp` at least the larger of `min_buffer_ms` and `required_lead_time_ms`, plus `output_delay_ms`, after the moment you send it. Chunks are 15 to 150 ms. In a group the send-ahead is the maximum over its members; recompute it on every join, leave or timing update, and when it drops, decide between lower latency (reduce) and no glitches (keep).
 
 For buffered content, fill each player toward its `buffer_capacity`; the accounting counts header plus payload of every chunk until its completion time has passed. Debounce the timing updates clients send so one noisy device does not reschedule the group every few seconds. A late joiner gets future timestamps only, so it buffers and comes in on the beat. Take `server_transmitted` and `send_ahead` as late as you can, right before encryption; a timestamp taken when the chunk was queued distorts the client's delay measurements.
 
@@ -70,7 +70,7 @@ Spec: [`server/state`]({{ latestSpec.url }}#server--client-serverstate), [Schedu
 
 ## 8. Controller semantics
 
-A `play` with nothing queued resumes what the group last played, and that history survives a restart of your server; a single button on a wall panel depends on it. For group volume, compute the delta from the current average, apply it to every player that supports volume, clamp, redistribute what clamping lost among the rest, and then send one command per player. A player that reports a volume but does not list the `volume` command has a knob; show its level read-only. `switch` cycles the client through playing multi-client groups, then players playing alone, then its own solo group, with its previous group first if it was parked there. The members of a multichannel group, such as a stereo pair, switch together.
+A `play` with nothing queued resumes what the group last played, and that history survives a restart of your server; a single button on a wall panel depends on it. For group volume, compute the delta from the current average, apply it to every player that supports volume, clamp, redistribute what clamping lost among the rest, and then send one command per player. A player that reports a volume but does not list the `volume` command has a knob; show its level read-only. `switch` cycles the client through playing multi-client groups, then players playing alone, then, if the client is a player, its own solo group, with its previous group first if it was parked there. The available members of a multichannel group, such as a stereo pair, switch together.
 
 Spec: [Command behaviour]({{ latestSpec.url }}#command-behaviour), [Switch command cycle]({{ latestSpec.url }}#switch-command-cycle), [controller state object]({{ latestSpec.url }}#server--client-serverstate-controller-object).
 
@@ -95,7 +95,7 @@ Spec: [Source messages]({{ latestSpec.url }}#source-messages), [Source command s
 
 ## 10. Availability and groups
 
-When a client reports `available: false` or sends `client/leave`, remember its group as the previous group, move it to a stopped solo group of its own, end its streams and tell it with `group/update`. When it comes back, leave it there: it rejoins only through an explicit `switch` or an action in your interface. Messages cross on the way: the client keeps processing your stream messages while unavailable, so send the `stream/end` and let state settle.
+When a client reports `available: false` or sends `client/leave`, remember its group as the previous group, move it to a stopped solo group of its own and tell it with `group/update`. End its streams when it became unavailable; after a `client/leave`, each stream continues or ends as it would for any client in that solo group. When it comes back, leave it there: it rejoins only through an explicit `switch` or an action in your interface. Messages cross on the way: the client keeps processing your stream messages while unavailable, so send the `stream/end` anyway and let state settle.
 
 Spec: [External Source Handling]({{ latestSpec.url }}#external-source-handling).
 
