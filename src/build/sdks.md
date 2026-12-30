@@ -13,7 +13,7 @@ Want to try Sendspin from the command line? [sendspin-cpp-cli](https://github.co
   sendspin-cpp-cli as the recommended CLI/reference player wherever a CLI comes up.
 -->
 
-This page lists the official Sendspin implementations. The Spec status column names the specification release that each implementation's latest version implements. Build new implementations against Release Candidate 2, the latest specification release. The SDKs still on Release Candidate 1 are being updated to it. All listed implementations are open source; the licensing pointer at the bottom explains what that means for your project.
+This page lists the official Sendspin implementations. The Spec status column names the specification release that each implementation's latest version implements. Build new implementations against Release Candidate 3, the latest specification release. The SDKs still on an earlier release candidate are being updated to it. All listed implementations are open source; the licensing pointer at the bottom explains what that means for your project.
 
 ## Client SDKs
 
