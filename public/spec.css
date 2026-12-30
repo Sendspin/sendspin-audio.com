@@ -29,14 +29,6 @@
 
 .spec .guide__nav.is-tracking li:not(.is-open) > .guide__nav-sub { display: none; }
 .spec .guide__nav-sub .spec__nav-h4 { padding-left: var(--sp-3); }
-.spec .guide__nav-sub a.is-active {
-  margin-left: -6px;
-  padding-inline: 6px;
-  border-radius: var(--r-xs);
-  background: var(--ss-coral-wash);
-  color: var(--accent-deep);
-  font-weight: var(--fw-semibold);
-}
 .spec .guide__nav code {
   background: none;
   border: 0;
