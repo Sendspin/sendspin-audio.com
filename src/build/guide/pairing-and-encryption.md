@@ -33,7 +33,7 @@ Spec: [Encryption]({{ latestSpec.url }}#encryption), [Pattern]({{ latestSpec.url
 
 **The prologue** mixes the cleartext opening messages into the handshake, so tampering with them breaks it. **Re-handshake** reruns the pattern inside a live connection with a different PSK, which promotes a session from unpaired to paired without dropping the stream.
 
-Spec: [Cipher Suites]({{ latestSpec.url }}#cipher-suites), [Identities]({{ latestSpec.url }}#identities), [Pre-Shared Key]({{ latestSpec.url }}#pre-shared-key), [Prologue]({{ latestSpec.url }}#prologue), [Re-handshake]({{ latestSpec.url }}#re-handshake).
+Spec: [Ciphers]({{ latestSpec.url }}#ciphers), [Identities]({{ latestSpec.url }}#identities), [Pre-Shared Key]({{ latestSpec.url }}#pre-shared-key), [Prologue]({{ latestSpec.url }}#prologue), [Re-handshake]({{ latestSpec.url }}#re-handshake).
 
 ## Three ways to pair
 
