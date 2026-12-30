@@ -13,21 +13,25 @@ If you work in Python, start from [aiosendspin](https://github.com/Sendspin/aios
 
 ## 2. Discovery
 
-Browse for `_sendspin._tcp` and connect to each client you find. That is the server-initiated mode, the one with defined behavior when there is more than one server. Skip loopback and unspecified addresses, and any `path` that does not start with `/`. Also advertise `_sendspin-server._tcp` yourself, on port 8927 with the `path` TXT record, so client-initiated devices, scripts and test tools can reach you. Servers support both; it is clients that pick one.
+Browse for `_sendspin._tcp` and connect to each client you find. That is the server-initiated mode, the one with defined behavior when there is more than one server. Do not connect to an advertised loopback or unspecified address, also in IPv4-mapped IPv6 form such as `::ffff:127.0.0.1`, or with a `path` that does not start with `/` or starts with `//`. Do not follow an HTTP redirect in answer to the upgrade request: some WebSocket libraries, such as aiohttp, follow one by default. Also advertise `_sendspin-server._tcp` yourself, on port 8927 with the `path` TXT record, so client-initiated devices, scripts and test tools can reach you. Servers support both; it is clients that pick one.
 
 The TXT `name` is a discovery-time hint, so you do not need a connection just to read a name. Connecting is fine anyway: the hello exchange completes before the client decides whether to admit you, and a connection with empty activities does not disturb a client that is playing from another server.
 
-Spec: [Server Initiated Connections]({{ latestSpec.url }}#server-initiated-connections), [Client Initiated Connections]({{ latestSpec.url }}#client-initiated-connections).
+Know a client by the `client_id` its handshake proves, not by its service name or address, since any device on the network can advertise either. When an mDNS response gives a new address for a client you know, connect to it, but keep the old address on record until a peer at the new one completes the handshake as that `client_id`. When the client's service is removed, stop retrying as the specification asks, but keep the client, its approval and its pairing record.
+
+Spec: [Server Initiated Connections]({{ latestSpec.url }}#server-initiated-connections), [Client Initiated Connections]({{ latestSpec.url }}#client-initiated-connections), [`client/goodbye`]({{ latestSpec.url }}#client--server-clientgoodbye).
 
 ## 3. Identity
 
-Generate the server keypair once, from a CSPRNG. The public key is your `server_id`: it is how every client recognizes you and the name its pairing records are filed under. A new key is a new server. No paired device will recognize it, and the operator has to pair everything again. Put the private key in the backup and restore set, and carry it along when the server moves to new hardware.
+Generate the server keypair once, from a CSPRNG. Your `server_id` is derived from the public key: it is how every client recognizes you and the name its pairing records are filed under. A new key is a new server. No paired device will recognize it, and the operator has to pair everything again. Put the private key in the backup and restore set, and carry it along when the server moves to new hardware. The [trust model](/build/guide/pairing-and-encryption/#what-to-keep-and-what-losing-it-costs) says how to store it.
 
-Spec: [Identities]({{ latestSpec.url }}#identities).
+The session keys of a connection are separate from this identity key. Rotate them on a long-running connection by re-handshaking with its current PSK, once per week. The specification asks servers to rotate and leaves how often to you. Rotate while the connection carries no stream if you can, and during a stream otherwise. While the re-handshake runs you hold back new application messages, audio chunks and `server/time` included, for about one round trip plus the key computation, and players keep playing from their buffer.
+
+Spec: [Identities]({{ latestSpec.url }}#identities), [Re-handshake]({{ latestSpec.url }}#re-handshake).
 
 ## 4. Hello and activation
 
-After the handshake, send `server/hello` with your name and the operator's `languages`. Devices use that list to pick the language in which they speak or display a pairing code, so send the operator's configured languages. Read `client/hello`: roles, formats, `device_info`, whether the device admits unpaired access, and the pairing methods it offers. When a client lists a role or version you do not implement, count it. It means the client speaks a newer revision than you do and your server needs an update.
+After the handshake, send `server/hello` with your name and the operator's `languages`. Devices use that list to pick the language in which they speak or display a pairing code, so send the operator's configured languages. Read `client/hello`: roles, formats, `device_info`, whether the device admits unpaired access, and the pairing methods it offers. Count every role, role version or core version (in the `versions` of `client/init`) that a client lists and you do not implement, except roles and role versions that start with `_`. It means the client speaks a newer revision than you do and your server needs an update.
 
 Then declare your purpose with `server/activate`: `playback` only when you will play on this client or stream from its source, `pairing` while a pairing attempt runs, and nothing otherwise. Drop an activity as soon as its purpose ends. Clients arbitrate between servers on the highest activity declared, so a `playback` that lingers after the music stopped blocks the next server from using that device.
 
@@ -43,7 +47,7 @@ Spec: [player support object]({{ latestSpec.url }}#client--server-clienthello-pl
 
 ## 6. Timing and buffers
 
-Every chunk carries the server time at which it plays. After a `stream/start` from empty or a `stream/clear`, schedule the first chunk at least `min_buffer_ms + output_delay_ms` ahead, and extend the lead toward `required_lead_time_ms` only when that adds no latency: for a library track, yes; for a turntable, no. Chunks are 15 to 150 ms. In a group the send-ahead is the maximum over its members; recompute it on every join, leave or timing update, and when it drops, decide between lower latency (reduce) and no glitches (keep).
+Every chunk carries the server time at which it plays. After a `stream/start` from empty or a `stream/clear` without `from_timestamp`, schedule the first chunk at least `min_buffer_ms + output_delay_ms` ahead, and extend the lead toward `required_lead_time_ms` only when that adds no latency: for a library track, yes; for a turntable, no. A `stream/clear` with `from_timestamp` keeps the timeline running: put `from_timestamp` at least the larger of `min_buffer_ms` and `required_lead_time_ms`, plus `output_delay_ms`, after the moment you send it. Chunks are 15 to 150 ms. In a group the send-ahead is the maximum over its members; recompute it on every join, leave or timing update, and when it drops, decide between lower latency (reduce) and no glitches (keep).
 
 For buffered content, fill each player toward its `buffer_capacity`; the accounting counts header plus payload of every chunk until its completion time has passed. Debounce the timing updates clients send so one noisy device does not reschedule the group every few seconds. A late joiner gets future timestamps only, so it buffers and comes in on the beat. Take `server_transmitted` and `send_ahead` as late as you can, right before encryption; a timestamp taken when the chunk was queued distorts the client's delay measurements.
 
@@ -51,9 +55,9 @@ Spec: [Server Audio Send Constraints]({{ latestSpec.url }}#server-audio-send-con
 
 ## 7. Metadata, artwork and color
 
-Send the current state when you activate `metadata`, `controller` or `color`. When an artwork stream starts, send the current image on every channel; a display that joins mid-track must not stay blank until the next song. Updates for the next track carry a future timestamp and go out no more than 20 seconds ahead.
+Wait for the client's first `client/state` before you send any `server/state`: it tells you the client's clock is in sync. Then send the current state of `metadata`, `controller` and `color` right away, and again when you activate one of these roles later. When an artwork stream starts, send the current image on every channel; a display that joins mid-track must not stay blank until the next song. Updates for the next track carry a future timestamp and go out no more than 20 seconds ahead.
 
-Artwork travels in parts of at most 65519 bytes. Pace them: a large image sent back to back sits in front of the audio chunks on the same connection, and the player hears it as jitter. Palettes come with contrast rules, 4.5:1 between each background and the text that goes on it, so check before you send.
+Artwork travels in parts of at most 65519 bytes. Send JPEG as baseline in YCbCr, and PNG without interlacing and with at most 8 bits per channel, so that small displays can decode it. Pace the parts: a large image sent back to back sits in front of the audio chunks on the same connection, and the player hears it as jitter. Palettes come with contrast rules, 4.5:1 between each background and the text that goes on it, so check before you send.
 
 <div class="callout callout--example">
 <p class="callout__title">Music Assistant does it like this</p>
@@ -66,7 +70,7 @@ Spec: [`server/state`]({{ latestSpec.url }}#server--client-serverstate), [Schedu
 
 ## 8. Controller semantics
 
-A `play` with nothing queued resumes what the group last played, and that history survives a restart of your server; a single button on a wall panel depends on it. For group volume, compute the delta from the current average, apply it to every player that supports volume, clamp, redistribute what clamping lost among the rest, and then send one command per player. A player that reports a volume but does not list the `volume` command has a knob; show its level read-only. `switch` cycles the client through playing multi-client groups, then players playing alone, then its own solo group, with its previous group first if it was parked there.
+A `play` with nothing queued resumes what the group last played, and that history survives a restart of your server; a single button on a wall panel depends on it. For group volume, compute the delta from the current average, apply it to every player that supports volume, clamp, redistribute what clamping lost among the rest, and then send one command per player. A player that reports a volume but does not list the `volume` command has a knob; show its level read-only. `switch` cycles the client through playing multi-client groups, then players playing alone, then, if the client is a player, its own solo group. If the client, or else a member that moves with it, is still parked, its previous group comes first. The available members of a multichannel group, such as a stereo pair, switch together.
 
 Spec: [Command behaviour]({{ latestSpec.url }}#command-behaviour), [Switch command cycle]({{ latestSpec.url }}#switch-command-cycle), [controller state object]({{ latestSpec.url }}#server--client-serverstate-controller-object).
 
@@ -91,13 +95,13 @@ Spec: [Source messages]({{ latestSpec.url }}#source-messages), [Source command s
 
 ## 10. Availability and groups
 
-When a client reports `available: false` or sends `client/leave`, remember its group as the previous group, move it to a stopped solo group of its own, end its streams and tell it with `group/update`. When it comes back, leave it there: it rejoins only through an explicit `switch` or an action in your interface. Messages cross on the way: the client keeps processing your stream messages while unavailable, so send the `stream/end` and let state settle.
+When a client reports `available: false` or sends `client/leave`, remember its group as the previous group, move it to a stopped solo group of its own and tell it with `group/update`. End its streams when it became unavailable; after a `client/leave`, each stream continues or ends as it would for any client in that solo group. When it comes back, leave it there: it rejoins only through an explicit `switch` or an action in your interface. Messages cross on the way: the client keeps processing your stream messages while unavailable, so send the `stream/end` anyway and let state settle.
 
 Spec: [External Source Handling]({{ latestSpec.url }}#external-source-handling).
 
 ## 11. Reconnection
 
-Follow the goodbye reasons. Reconnect on `restart`, and after a silent drop of a connection whose activities were empty or included `playback`, since that most likely was a restart too. Do not reconnect on `another_server`, `user_request`, `shutdown`, `unpaired` or `pairing_required`; retry later on `concurrent_attempt`. Back off exponentially when the Noise handshake fails repeatedly. Show a client that left for another server as available, and reconnect when the operator requests it or the next play command needs it.
+Follow the goodbye reasons. Reconnect on `restart` and `shutdown`, and after a silent drop of a connection whose activities were empty or included `playback`, since that most likely was a restart too. While the client's mDNS service is gone, stop retrying and wait until it is announced again. Do not reconnect on `another_server`, `user_request`, `unpaired`, `pairing_required` or a reason you do not recognize; retry later on `concurrent_attempt`. Once the client has admitted a newer connection from you, ignore how the older one ended. Back off exponentially when the Noise handshake fails repeatedly. Show a client that left for another server as available, and reconnect when the operator requests it or the next play command needs it.
 
 Spec: [`client/goodbye`]({{ latestSpec.url }}#client--server-clientgoodbye), [Failure Handling]({{ latestSpec.url }}#failure-handling).
 
