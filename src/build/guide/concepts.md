@@ -54,6 +54,18 @@ Everything after the handshake is JSON text messages for control and small binar
 
 Spec: [Protocol overview]({{ latestSpec.url }}#protocol-overview), [Communication]({{ latestSpec.url }}#communication).
 
+## Why a WebSocket and not multicast UDP
+
+Sendspin sends every client its own stream over a WebSocket, which runs on TCP. It does not send one stream to all speakers over multicast UDP, for these reasons:
+
+- **Sync does not depend on the transport.** Every chunk carries the time at which it must play and is sent ahead of that time. Each client plays it on its own [synchronized clock](#time), so it does not matter when a chunk arrives, as long as it arrives before that time.
+- **Delivery is reliable.** Because audio is sent ahead, TCP has time to retransmit a lost packet before the audio is due. Clients receive every chunk complete and in order, and need no code to reorder packets or conceal lost ones.
+- **Every client gets its own stream.** The server picks the format per client, and a server can go further and process the audio per player, for example with an equalizer. The processing power sits in the server, which keeps clients simple and cheap. With multicast every receiver gets the same stream.
+- **Unicast suits home networks.** Wi-Fi sends multicast at a low rate and without acknowledgement, so a lost frame stays lost, and many access points and mesh systems filter multicast or convert it to unicast. Sendspin uses multicast only for discovery (mDNS).
+- **A WebSocket is an ordinary web connection.** A client that is given a server address can connect out to it through routers, firewalls and proxies, across the internet if needed, as the [live demo](/#live-demo) on this site does. The specification defines discovery for the local network; how a client learns a server address beyond it is up to the product.
+
+Spec: [Communication]({{ latestSpec.url }}#communication), [Definitions]({{ latestSpec.url }}#definitions), [Server Audio Send Constraints]({{ latestSpec.url }}#server-audio-send-constraints), [Client Initiated Connections]({{ latestSpec.url }}#client-initiated-connections).
+
 ## Discovery and connection
 
 Both sides announce themselves with mDNS. In the recommended setup the **server connects to the client**: the client advertises `_sendspin._tcp` with a small WebSocket server, and every server on the network finds it and connects. Clients can also do it the other way around and connect to a server advertising `_sendspin-server._tcp`. Servers support both; a client picks one.
