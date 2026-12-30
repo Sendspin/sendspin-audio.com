@@ -17,18 +17,22 @@ You offer exactly one code-based method, chosen by where the device can show or 
 |---|---|
 | A display | Dynamic pairing code, as digits and as a QR code |
 | A speaker but no display | Dynamic pairing code, spoken |
-| An app of its own | Dynamic pairing code, shown in the app; the app is the device's display |
+| An app that can show the code | Dynamic pairing code, shown in the app |
 | None of these | Static pairing code printed on the device, behind a pairing window opened by a button, powering it on or a power-cycle pattern |
 
-Never list both code methods. The server would have to ask the operator which one to use, and the operator has no way to know. A vendor app counts as a display: the device generates the code as usual and the app shows it, which also covers devices that gained Sendspin in a firmware update and have no code on their label. Either method needs a gesture on the device that opens a [pairing window](#the-pairing-window), so plan a button, a touch control or a setting in your own app that no server can drive.
+Never list both code methods. The server would have to ask the operator which one to use, and the operator has no way to know. An app can be your own or one such as Home Assistant: the device generates the code as usual and the app shows it, which also covers devices that gained Sendspin in a firmware update and have no code on their label. Either method needs a gesture on the device that opens a [pairing window](#the-pairing-window), so plan a button, a touch control or a setting in your own app that no server can drive.
 
-Spec: [Methods]({{ latestSpec.url }}#methods), [pair-method descriptor]({{ latestSpec.url }}#client--server-clienthello-pair-method-descriptor).
+Tell the server where the operator finds the code, so it can send them to the right place. For a dynamic code, `out_channels` lists `display`, `speaker` or `app`. List `app` for a code an app shows, not `display`, or the server sends the operator to a device that shows nothing. For a static code, `locations` lists `device`, `leaflet` or `operator`, the last for a code the operator set. Send an empty list when no value fits.
+
+Protect the link between the device and the app, for example with an encrypted and authenticated connection. The specification does not secure that link, and whoever can change the code on the way can make the server pair with them instead of your device.
+
+Spec: [Methods]({{ latestSpec.url }}#methods), [pair-method descriptor]({{ latestSpec.url }}#client--server-clienthello-pair-method-descriptor), [Dynamic Pairing Code Flow]({{ latestSpec.url }}#dynamic-pairing-code-flow).
 
 ## The pairing PSK is for automation
 
-Every client also implements the pairing PSK method for automated pairing between systems: Home Assistant handing an ESPHome device's secret to Music Assistant so the device shows up already paired, a vendor cloud or app provisioning a server it manages, one server enrolling devices on behalf of another. The device exposes the secret as a pairing token (text or QR, starting with `SP:`) to the system that is allowed to read it; the user never types it. Treat the token like a Wi-Fi password: available to the owner's own platform, never printed where a visitor can photograph it.
+Every client also implements the pairing PSK method for automated pairing between systems: Home Assistant handing an ESPHome device's secret to Music Assistant so the device shows up already paired, a vendor cloud or app provisioning a server it manages, one server enrolling devices on behalf of another. The device exposes the secret as a pairing token (text or QR, starting with `SP:`) to the system that is allowed to read it; the user never types it. Treat the token like a Wi-Fi password: available to the owner's own platform, never printed where a visitor can photograph it. Leave `locations` out of the `pairing_psk` descriptor when the token never passes through the user's hands, so servers know not to ask for it.
 
-Spec: [Pairing PSK Flow]({{ latestSpec.url }}#pairing-psk-flow), [Pairing Token]({{ latestSpec.url }}#pairing-token).
+Spec: [Pairing PSK Flow]({{ latestSpec.url }}#pairing-psk-flow), [Pairing Token]({{ latestSpec.url }}#pairing-token), [pair-method descriptor]({{ latestSpec.url }}#client--server-clienthello-pair-method-descriptor).
 
 ## When a pairing secret leaks
 

@@ -23,7 +23,7 @@ Spec: [Server Initiated Connections]({{ latestSpec.url }}#server-initiated-conne
 
 ## 3. Identity
 
-Generate the server keypair once, from a CSPRNG. The public key is your `server_id`: it is how every client recognizes you and the name its pairing records are filed under. A new key is a new server. No paired device will recognize it, and the operator has to pair everything again. Put the private key in the backup and restore set, and carry it along when the server moves to new hardware. The [trust model](/build/guide/pairing-and-encryption/#what-to-keep-and-what-losing-it-costs) says how to store it.
+Generate the server keypair once, from a CSPRNG. Your `server_id` is derived from the public key: it is how every client recognizes you and the name its pairing records are filed under. A new key is a new server. No paired device will recognize it, and the operator has to pair everything again. Put the private key in the backup and restore set, and carry it along when the server moves to new hardware. The [trust model](/build/guide/pairing-and-encryption/#what-to-keep-and-what-losing-it-costs) says how to store it.
 
 The session keys of a connection are separate from this identity key. Rotate them on a long-running connection by re-handshaking with its current PSK, once per week. The specification asks servers to rotate and leaves how often to you. Rotate while the connection carries no stream if you can, and during a stream otherwise. While the re-handshake runs you hold back new application messages, audio chunks and `server/time` included, for about one round trip plus the key computation, and players keep playing from their buffer.
 
@@ -31,7 +31,7 @@ Spec: [Identities]({{ latestSpec.url }}#identities), [Re-handshake]({{ latestSpe
 
 ## 4. Hello and activation
 
-After the handshake, send `server/hello` with your name and the operator's `languages`. Devices use that list to pick the language in which they speak or display a pairing code, so send the operator's configured languages. Read `client/hello`: roles, formats, `device_info`, whether the device admits unpaired access, and the pairing methods it offers. When a client lists a role or version you do not implement, count it. It means the client speaks a newer revision than you do and your server needs an update.
+After the handshake, send `server/hello` with your name and the operator's `languages`. Devices use that list to pick the language in which they speak or display a pairing code, so send the operator's configured languages. Read `client/hello`: roles, formats, `device_info`, whether the device admits unpaired access, and the pairing methods it offers. When a client lists a role or role version you do not implement, or a core version in the `versions` of its `client/init`, count it. It means the client speaks a newer revision than you do and your server needs an update.
 
 Then declare your purpose with `server/activate`: `playback` only when you will play on this client or stream from its source, `pairing` while a pairing attempt runs, and nothing otherwise. Drop an activity as soon as its purpose ends. Clients arbitrate between servers on the highest activity declared, so a `playback` that lingers after the music stopped blocks the next server from using that device.
 
@@ -101,7 +101,7 @@ Spec: [External Source Handling]({{ latestSpec.url }}#external-source-handling).
 
 ## 11. Reconnection
 
-Follow the goodbye reasons. Reconnect on `restart` and `shutdown`, and after a silent drop of a connection whose activities were empty or included `playback`, since that most likely was a restart too. While the client's mDNS service is gone, stop retrying and wait until it is announced again. Do not reconnect on `another_server`, `user_request`, `unpaired`, `pairing_required` or a reason you do not recognize; retry later on `concurrent_attempt`. Back off exponentially when the Noise handshake fails repeatedly. Show a client that left for another server as available, and reconnect when the operator requests it or the next play command needs it.
+Follow the goodbye reasons. Reconnect on `restart` and `shutdown`, and after a silent drop of a connection whose activities were empty or included `playback`, since that most likely was a restart too. While the client's mDNS service is gone, stop retrying and wait until it is announced again. Do not reconnect on `another_server`, `user_request`, `unpaired`, `pairing_required` or a reason you do not recognize; retry later on `concurrent_attempt`. Once the client has admitted a newer connection from you, ignore how the older one ended. Back off exponentially when the Noise handshake fails repeatedly. Show a client that left for another server as available, and reconnect when the operator requests it or the next play command needs it.
 
 Spec: [`client/goodbye`]({{ latestSpec.url }}#client--server-clientgoodbye), [Failure Handling]({{ latestSpec.url }}#failure-handling).
 

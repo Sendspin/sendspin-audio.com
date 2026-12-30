@@ -122,7 +122,7 @@ Use server-initiated connections unless you have a reason not to. The client adv
 |---|---|
 | A display | Dynamic pairing code, as digits and as a QR code |
 | A speaker but no display | Dynamic pairing code, spoken |
-| An app of its own | Dynamic pairing code shown in the app, which acts as the device's display |
+| An app that can show the code | Dynamic pairing code, shown in the app |
 | None of these | Static pairing code printed on the device, entered while a button, powering it on or a power-cycle pattern opens the pairing window |
 | A platform that already knows the device | The platform hands the device's pairing PSK to the server, the way Home Assistant does for ESPHome devices |
 

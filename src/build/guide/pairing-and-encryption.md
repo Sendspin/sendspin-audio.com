@@ -21,9 +21,9 @@ Spec: [Encryption]({{ latestSpec.url }}#encryption), [Pattern]({{ latestSpec.url
 
 **Noise `KKpsk2`.** A fixed handshake pattern from the Noise framework. Both sides know each other's static public key before the handshake starts, and a pre-shared key is mixed in at the end of the second message. The server is always the Noise initiator, whichever side opened the WebSocket.
 
-**Two cipher suites.** ChaCha20-Poly1305 is fast in software and the natural choice on a microcontroller. AES-GCM uses the hardware acceleration of larger chips. Servers implement both; a client picks one and announces it, so there is no negotiation to get wrong.
+**Two ciphers.** ChaCha20-Poly1305 is fast in software and the natural choice on a microcontroller. AES-GCM uses the hardware acceleration of larger chips. Servers implement both; a client picks one and announces it, so there is no negotiation to get wrong.
 
-**Identities.** The X25519 static public keys are the identities. Encoded as text they are the `client_id` and the `server_id`. Changing the key means becoming a different device.
+**Identities.** Each side has a static X448 keypair. The `client_id` and the `server_id` are derived from the public keys. Changing the key means becoming a different device.
 
 **The PSK slot** carries one of three kinds of key, and which kind tells both sides how much they trust each other:
 
@@ -33,15 +33,15 @@ Spec: [Encryption]({{ latestSpec.url }}#encryption), [Pattern]({{ latestSpec.url
 
 **The prologue** mixes the cleartext opening messages into the handshake, so tampering with them breaks it. **Re-handshake** reruns the pattern inside a live connection with a different PSK, which promotes a session from unpaired to paired without dropping the stream.
 
-Spec: [Cipher Suites]({{ latestSpec.url }}#cipher-suites), [Identities]({{ latestSpec.url }}#identities), [Pre-Shared Key]({{ latestSpec.url }}#pre-shared-key), [Prologue]({{ latestSpec.url }}#prologue), [Re-handshake]({{ latestSpec.url }}#re-handshake).
+Spec: [Ciphers]({{ latestSpec.url }}#ciphers), [Identities]({{ latestSpec.url }}#identities), [Pre-Shared Key]({{ latestSpec.url }}#pre-shared-key), [Prologue]({{ latestSpec.url }}#prologue), [Re-handshake]({{ latestSpec.url }}#re-handshake).
 
 ## Three ways to pair
 
 **Pairing PSK.** A system that already knows the device hands its pairing token to the server: Home Assistant passing an ESPHome device's secret to Music Assistant, or a platform provisioning its own servers. The token carries the `client_id` and the pairing PSK together, so the server knows which device it is talking to and holds a secret only that device has. The handshake with that PSK authenticates both sides from the first byte, and no person enters anything. Whoever holds the token can pair. Keep it inside the owner's own platform, protect it the way you protect a Wi-Fi password, and never print it where a visitor can photograph it.
 
-**Dynamic pairing code.** The device shows or speaks a six-digit code that exists only for this attempt. It is derived from the handshake hash and two nonces, one committed by the device before it sees the server's, so neither side can steer it. The code feeds a PAKE, CPace, which lets both sides prove they hold the same code without sending it. If the code is wrong, the proof fails without revealing the correct code. A man in the middle relaying between two handshakes has two different handshake hashes and therefore two different codes, and fails on both legs. The new long-term PSK crosses the wire wrapped under the PAKE output, so only the party that completed the proof can read it. The code proves something only when the operator reads it from the device's own pairing logic. Any server the device admits can put an image on its display or audio on its speaker, so an attacker can pose as the device to the operator's server and make the real device show the attacker's code as artwork. Every dynamic attempt therefore waits for a gesture on the device that opens a pairing window, the device holds all server-driven output while the window is open or an attempt it gates runs, and the server tells the operator to trigger pairing on the device before reading the code.
+**Dynamic pairing code.** The device shows or speaks a six-digit code that exists only for this attempt. It is derived from the handshake hash and two nonces, one committed by the device before it sees the server's, so neither side can steer it. The code feeds a PAKE, CPace, which lets both sides prove they hold the same code without sending it. If the code is wrong, the proof fails without revealing the correct code. A man in the middle relaying between two handshakes has two different handshake hashes and therefore two different codes, and fails on both legs. The new long-term PSK crosses the wire wrapped under the PAKE output, so only the party that completed the proof can read it. The code proves something only when the operator reads it from the device's own pairing logic. Any server the device admits can put an image on its display or audio on its speaker, so an attacker can pose as the device to the operator's server and make the real device show the attacker's code as artwork. Every dynamic attempt therefore waits for a gesture on the device that opens a pairing window, the device holds all server-driven output while the window is open or an attempt it gates runs, and the server tells the operator to trigger pairing on the device before reading the code. When an app shows the code, the link between the device and that app needs protection too: whoever can change the code on the way can pose as the device to the server.
 
-**Static pairing code.** The same PAKE, but the eight-digit code is fixed and printed on the device, so anyone who learns it can pair. Two things bound the exposure: an attempt needs an operator gesture on the device that opens a pairing window, and five attempts exhaust the window. It exists for devices with no display or speaker; a device that has one should use the dynamic code.
+**Static pairing code.** The same PAKE, but the eight-digit code is fixed and printed on the device, so anyone who learns it can pair. Two things bound the exposure: an attempt needs an operator gesture on the device that opens a pairing window, and five attempts exhaust the window. It exists for devices with no display, speaker or app that can give the operator a code; a device that has one should use the dynamic code.
 
 Spec: [Methods]({{ latestSpec.url }}#methods), [Pairing PSK Flow]({{ latestSpec.url }}#pairing-psk-flow), [Dynamic Pairing Code Flow]({{ latestSpec.url }}#dynamic-pairing-code-flow), [Static Pairing Code Flow]({{ latestSpec.url }}#static-pairing-code-flow), [PAKE]({{ latestSpec.url }}#pake), [Wrapping]({{ latestSpec.url }}#wrapping).
 
@@ -97,10 +97,9 @@ Spec: [Plain text]({{ latestSpec.url }}#definitions), [`server/error`]({{ latest
 
 ## If you write the cryptography yourself
 
-The SDKs implement the handshake and the pairing code math. An implementation that writes its own has three rules to follow, and breaking any of them still gives a working connection:
+The SDKs implement the handshake and the pairing code math. An implementation that writes its own has two rules to follow, and breaking either still gives a working connection:
 
 - Stop with an error when a Noise nonce counter reaches 2^64-1, as the [Noise specification](https://noiseprotocol.org/noise.html) requires, instead of letting it wrap around.
-- Clear bit 255, the most significant bit of the last byte, in every received value you pass to the X25519 function, a public key or a CPace share, as [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748#section-5) requires. Clear it in the copy you compute with, not in the bytes you hash.
 - Use constant-time arithmetic wherever you compute with or compare the pairing code, such as in CPace, so the time a computation takes reveals nothing about the code.
 
 Spec: [Encryption]({{ latestSpec.url }}#encryption), [PAKE]({{ latestSpec.url }}#pake).

@@ -66,9 +66,9 @@ Spec: [Establishing a Connection]({{ latestSpec.url }}#establishing-a-connection
 
 ## Encryption and identity
 
-Every Sendspin connection is encrypted with the Noise protocol framework (pattern `KKpsk2`, X25519 keys, ChaCha20-Poly1305 or AES-GCM). There is no unencrypted mode.
+Every Sendspin connection is encrypted with the Noise protocol framework (pattern `KKpsk2`, X448 keys, ChaCha20-Poly1305 or AES-GCM). There is no unencrypted mode.
 
-Each client and each server has a long-lived keypair. The public key, encoded as text, is the `client_id` or `server_id`. It is the device's identity, so it is created once and persisted for the life of the device. Replacing the key means becoming a different device as far as everyone else is concerned.
+Each client and each server has a long-lived keypair. The `client_id` or `server_id` is derived from its public key. It is the device's identity, so the keypair is created once and persisted for the life of the device. Replacing the key means becoming a different device as far as everyone else is concerned.
 
 The handshake mixes in a pre-shared key. Which key is used tells both sides how much they trust each other:
 
@@ -124,12 +124,12 @@ Spec: [Role Versioning]({{ latestSpec.url }}#role-versioning), [Protocol evoluti
 
 | Term | Meaning |
 |---|---|
-| `client_id`, `server_id` | The public half of a device's identity keypair, as text. Stable for the life of the device. |
+| `client_id`, `server_id` | A device's identity, derived from the public half of its keypair. Stable for the life of the device. |
 | Pairing record | A long-term PSK stored with the peer's id after a successful pairing. Clients hold at least five. |
 | Pairing PSK | A secret the device is manufactured with (or generates on first boot), distributed together with its `client_id` as a pairing token. Used by automated pairing flows, not by people. |
 | Pairing token | The text or QR form of the pairing PSK, starting with `SP:`, as one system hands it to another. |
 | Sentinel PSK | A published constant used when no trust exists yet. Marks a session as unpaired. |
-| Out-channel | The way a device shows a dynamic pairing code to the person standing next to it: a display or a speaker. |
+| Out-channel | The way a device gives a dynamic pairing code to the person pairing it: its display, its speaker or an app. |
 | Activity | What a server declares it wants from a connection: `playback`, `pairing`, or nothing yet. Decides priority between servers. |
 | Unpaired access | A client's willingness to let approved servers play on it without pairing. |
 | Group | The set of clients playing the same thing. Each client is always in exactly one. |
